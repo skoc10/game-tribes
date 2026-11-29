@@ -10,7 +10,7 @@ const game = (policy?: Policy, personality: 'trader' | 'expander' = 'trader'): G
 });
 
 describe('AI strategies', () => {
-  it('a seat without a strategy plays exactly as before', () => {
+  it('an empty strategy changes nothing (the comparison with the previous AI was done across branches, see the PR)', () => {
     const a = game(), b = game({});
     run(a, 300); run(b, 300);
     const shape = (s: Game) => s.units.map((u) => `${u.owner}${u.type}${u.x.toFixed(2)}${u.y.toFixed(2)}`).join('|') + s.players.map((p) => Math.round(p.res.food)).join(',');

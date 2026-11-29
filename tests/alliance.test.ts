@@ -135,9 +135,13 @@ describe('Askeri İttifak', () => {
     expect(s.coWinner).toBe(1);
   });
 
-  it('AI traders with a pact and a good relation ally of their own accord', () => {
+  it('two AI traders ally only once one of them is at war with a third', () => {
     const s = game([]);
+    s.peaceEnd = 9999;
     friends(s, 1, 2);
+    run(s, CFG.ai.strategySeconds + 2);
+    expect(allyOf(s, 1)).toBe(-1);
+    s.war[2][3] = s.war[3][2] = true;
     run(s, CFG.ai.strategySeconds + 2);
     expect(allyOf(s, 1)).toBe(2);
   });

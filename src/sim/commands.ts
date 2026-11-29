@@ -1,7 +1,7 @@
 import { isFighter } from './combat';
 import { BUILDINGS, CFG, KINDS, TECHS, UNITS, canAfford, pay, techCost, trainTime, unitCost } from './data';
 import { formation } from './formation';
-import { answerOffer, endPact, gift, openHostilities, proposePact } from './diplomacy';
+import { answerOffer, endPact, gift, openHostilities, proposeAlliance, proposePact } from './diplomacy';
 import { addBuilding, buildingById, canPlace, isResource, nearestNode, popCap, popUsed, removeBuilding, unitById } from './state';
 import type { Game, Order, ResourceKind, Unit } from './types';
 
@@ -19,6 +19,7 @@ export type Command =
   | { type: 'research'; building: number; tech: string }
   | { type: 'attack'; units: number[]; target: number; building: boolean; confirm?: boolean }
   | { type: 'proposePact'; to: number }
+  | { type: 'proposeAlliance'; to: number }
   | { type: 'answerPact'; from: number; accept: boolean }
   | { type: 'endPact'; other: number }
   | { type: 'gift'; to: number; kind: ResourceKind; amount: number }
@@ -134,6 +135,7 @@ export function issue(s: Game, player: number, cmd: Command): Result {
       return OK;
     }
     case 'proposePact': return validPlayer(s, cmd.to) ? proposePact(s, player, cmd.to) : fail('Geçersiz taraf');
+    case 'proposeAlliance': return validPlayer(s, cmd.to) ? proposeAlliance(s, player, cmd.to) : fail('Geçersiz taraf');
     case 'answerPact': return validPlayer(s, cmd.from) ? answerOffer(s, player, cmd.from, cmd.accept) : fail('Geçersiz taraf');
     case 'endPact': return validPlayer(s, cmd.other) ? endPact(s, player, cmd.other) : fail('Geçersiz taraf');
     case 'gift': return validPlayer(s, cmd.to) ? gift(s, player, cmd.to, cmd.kind, cmd.amount) : fail('Geçersiz taraf');

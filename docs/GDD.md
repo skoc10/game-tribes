@@ -554,7 +554,9 @@ Zorluk, yapay zekâya haksız avantaj vererek değil; karar kalitesi, tempo ve y
 - **Külboyları — Ganimet Yağması.** Kamp temizlenince kaynaklar görsel ve sesli bir patlamayla anında düşer. Oyuncu çiftlik yerine avlanarak büyür.
 - **Sancaklılar — Sancak Kervanı.** Yürürlükteki her pakt için iki üs arasında gidip gelen, haritada görünen bir kervan pakt başına **18 kristal/dk** getirir (denge ayarından sonra MVP'de 6; bkz. [denge raporu](denge-raporu.md) ve [arena değerlendirmesi](arena/rapor.md)); MVP'de bunun için bina gerekmez. Oyuncu anlaşarak büyür; pakt bozulursa kervan durur. Sancak Kervanı tam oyunda Ticaret Anlaşması'yla, MVP'de ise (Ticaret Anlaşması kapsam dışı olduğu için) Saldırmazlık Paktı'yla çalışır.
 
-**Kapsam dışı (sonraya):** Çağ III–IV, taş, kuşatma ve büyücü, sur ve kuleler, harita olayları, Büyük Anıt, Ticaret Anlaşması ve Askeri İttifak, kahraman yetenekleri, özel birim ve özel binalar, Yaprakdiller ve Taşocaklılar, diğer zorluklar, öğretici görevler, tam Strateji Karnesi.
+**Sonradan eklenen: Askeri İttifak (sade hali).** Oyuncu isteği ve arena değerlendirmesi üzerine MVP'ye alındı. Tam oyundaki tanımdan farkları: yürürlükteki bir Saldırmazlık Paktı'nın üzerine kurulur ve onunla birlikte biter (kurulunca pakt en az 10 dakikaya uzar, pakt gibi yenilenir ve 60 sn bildirimle bitirilir); koşul İlişki ≥ 40 ve iki tarafta Güvenilirlik ≥ 50; çağ şartı ve ortak görüş yoktur. Etkileri: müttefike savaş açılırsa yapay zekâ müttefik saldırana savaş açar (onunla paktı varsa önce bildirimle bitirir) ve ordusunun yarısını müttefikin üssüne gönderir; oyuncu müttefikse 2 dakika içinde savaşa girmezse İlişki −20, Güvenilirlik −5; müttefikler Harabe'de birbirini engellemez ve nöbeti birlikte tutar; biri kazanırsa ya da ayakta yalnızca iki müttefik kalırsa Ortak Zafer; müttefike habersiz saldırmak Güvenilirlik −40. Yapay zekâ ihanet etmez.
+
+**Kapsam dışı (sonraya):** Çağ III–IV, taş, kuşatma ve büyücü, sur ve kuleler, harita olayları, Büyük Anıt, Ticaret Anlaşması, kahraman yetenekleri, özel birim ve özel binalar, Yaprakdiller ve Taşocaklılar, diğer zorluklar, öğretici görevler, tam Strateji Karnesi.
 
 ### 6.3 Başarı ölçütleri
 

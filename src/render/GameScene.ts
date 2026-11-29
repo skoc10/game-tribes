@@ -132,6 +132,7 @@ export class GameScene extends Phaser.Scene {
       case 'sound': this.voice.toggle(); break;
       case 'diplomacy': this.showDiplomacy = !this.showDiplomacy; break;
       case 'pact': this.cmd({ type: 'proposePact', to: Number(arg) }); break;
+      case 'ally': this.cmd({ type: 'proposeAlliance', to: Number(arg) }); break;
       case 'endpact': this.cmd({ type: 'endPact', other: Number(arg) }); break;
       case 'accept': this.cmd({ type: 'answerPact', from: Number(arg), accept: true }); break;
       case 'reject': this.cmd({ type: 'answerPact', from: Number(arg), accept: false }); break;
@@ -343,6 +344,7 @@ export class GameScene extends Phaser.Scene {
         case 'war': case 'betrayal': case 'danger': this.announce(e.text, 'red', at); this.voice.tone('alarm'); break;
         case 'offer': this.announce(e.text + ' Diplomasi panelinden yanıtla.', 'green'); this.voice.tone('chime'); break;
         case 'pact': this.announce(e.text, 'green'); this.voice.tone('chime'); break;
+        case 'ally': this.announce(`🛡 ${e.text}`, 'green', at); this.voice.tone('horn'); break;
         case 'relic': this.announce(e.text, 'gold', { x: this.s.relic.x, y: this.s.relic.y }); break;
         case 'age': this.announce(e.text, 'gold'); this.voice.tone('chime'); break;
         case 'eliminated': this.announce(e.text, 'grey'); break;
@@ -352,7 +354,7 @@ export class GameScene extends Phaser.Scene {
         default: this.hud.toast(e.text);
       }
     }
-    if (this.s.winner >= 0 && !this.lastAlert.has('end')) { this.lastAlert.set('end', 0); this.voice.tone(this.s.winner === this.me ? 'win' : 'horn'); }
+    if (this.s.winner >= 0 && !this.lastAlert.has('end')) { this.lastAlert.set('end', 0); this.voice.tone(this.s.winner === this.me || this.s.coWinner === this.me ? 'win' : 'horn'); }
     if (!this.paused && performance.now() >= this.nextWatch) { this.nextWatch = performance.now() + 1000; this.watch(); }
   }
 
@@ -380,6 +382,7 @@ export class GameScene extends Phaser.Scene {
       if (near.length < (inPeace(s) ? 4 : 2)) continue;
       const at = { x: near[0].x, y: near[0].y }, st = this.stance(o.id);
       if (st === 'war') { if (this.announce(`⚔ ${o.name} ordusu üssüne geliyor. Savaştasınız!`, 'red', at, `near-war-${o.id}`, 40)) this.voice.tone('alarm'); }
+      else if (st === 'pact' && pactOf(s, this.me, o.id)?.allied) this.announce(`🛡 Müttefikin ${o.name} askerleri üssünde. Senin tarafındalar.`, 'green', at, `near-ally-${o.id}`, 120);
       else if (st === 'pact') this.announce(`🤝 ${o.name} askerleri yakından geçiyor. Aranızda pakt var; saldıramazlar.`, 'green', at, `near-pact-${o.id}`, 90);
       else if (inPeace(s)) this.announce(`🕊 ${o.name} askerleri üssünün yakınında. Barış sürüyor; kimse saldıramaz.`, 'grey', at, `near-peace-${o.id}`, 240);
       else this.announce(`👀 ${o.name} askerleri üssünün yakınında. Aranızda anlaşma yok: saldırabilirler!`, 'gold', at, `near-neutral-${o.id}`, 60);

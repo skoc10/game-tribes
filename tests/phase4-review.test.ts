@@ -64,7 +64,7 @@ describe('phase 4 review fixes', () => {
     const s = game();
     s.diplo.trust[2] = D.coalitionTrust + 2;
     issue(s, 2, { type: 'proposePact', to: 1 });
-    s.diplo.pacts[1][2] = s.diplo.pacts[2][1] = { until: s.time + 300, endsAt: -1, endedBy: -1 };
+    s.diplo.pacts[1][2] = s.diplo.pacts[2][1] = { until: s.time + 300, endsAt: -1, endedBy: -1, allied: false };
     issue(s, 2, { type: 'endPact', other: 1 });
     expect(coalitionAgainst(s, 2)).toBe(true);
     expect(pactOf(s, 0, 1)).toBeNull();

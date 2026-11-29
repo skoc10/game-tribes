@@ -62,7 +62,7 @@ Taşocaklılar yerleşik yapay zekâyla maçların %32'sinde ilk elenen. Yazarı
 
 Pakt bedava bir sigorta: saldırıya uğramazsın, karşılığında hiçbir şey vermezsin. Herkes herkesle pakt yapınca üsse yürümek olanaksızlaşıyor ve geriye yalnızca Harabe kalıyor. Külboyları'nın yazarı bunu kendi sözleriyle söyledi: sonucu oyun değil, Harabe'ye ilk varan belirliyor.
 
-Bu bir sayı ayarıyla düzelmez; paktın bir bedeli ya da sınırı olmalı. Sıradaki iş olan **Askeri İttifak** (en fazla bir müttefik, yardım yükümlülüğü) bu yönde bir adım. Ayrıca düşünülebilecekler: aynı anda en fazla bir ya da iki pakt; Harabe sahibiyle pakt yapılamaması kuralının (bugün yalnızca yapay zekânın kabulünde var) herkes için geçerli olması.
+Bu bir sayı ayarıyla düzelmez; paktın bir bedeli ya da sınırı olmalı. Bu değerlendirmeden sonra eklenen **Askeri İttifak** (en fazla bir müttefik, yardım yükümlülüğü) bu yönde bir adım; arena onunla yeniden oynatılmadı. Ayrıca düşünülebilecekler: aynı anda en fazla bir ya da iki pakt; Harabe sahibiyle pakt yapılamaması kuralının (bugün yalnızca yapay zekânın kabulünde var) herkes için geçerli olması.
 
 ## Yazarların kendi hükümleri
 

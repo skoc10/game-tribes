@@ -134,16 +134,23 @@ export function allianceAllowed(s: Game, from: number, to: number): Answer {
   return { ok: true };
 }
 
+/** Whether a is in an open war with anyone other than b. */
+export const atWarWithThird = (s: Game, a: number, b: number): boolean =>
+  s.players.some((o) => o.alive && o.id !== a && o.id !== b && s.war[a][o.id] && !pactOf(s, a, o.id));
+
 /** An AI ties itself to someone only if it would not rather be fighting them. */
 export function aiAcceptsAlliance(s: Game, ai: number, from: number): Answer {
   const me = s.players[ai];
   if (coalitionAgainst(s, from)) return { ok: false, reason: 'Sözünü tutmayanla ittifak kurmam' };
   if (s.relic.owner === from) return { ok: false, reason: 'Kadim Harabe elindeyken seninle ittifak kurmam' };
   if (me.policy?.pacts === 'never') return { ok: false, reason: 'Kimseyle anlaşma yapmıyorum' };
-  if (me.personality === 'trader' || me.policy?.pacts === 'always') return { ok: true };
-  // The expander wants an ally when it is at war with someone else, or is the weaker of the two.
-  const atWar = s.players.some((o) => o.alive && o.id !== ai && o.id !== from && s.war[ai][o.id] && !pactOf(s, ai, o.id));
-  if (atWar || power(s, ai) < power(s, from)) return { ok: true };
+  const threatened = atWarWithThird(s, ai, from) || atWarWithThird(s, from, ai);
+  // Between two AIs an alliance answers a threat: one of them must be at war with a third. Otherwise
+  // two friendly AI neighbours simply pool their armies, walk to the relic and end the match early.
+  if (s.players[from].isAI) return threatened ? { ok: true } : { ok: false, reason: 'Kimse bizi tehdit etmiyorken ittifaka gerek görmüyorum' };
+  if (me.policy?.pacts === 'always') return { ok: true };
+  // A human who has earned the relation may have a trader's alliance in peacetime too.
+  if (me.personality === 'trader' || threatened || power(s, ai) < power(s, from)) return { ok: true };
   return { ok: false, reason: 'Şimdilik kimseye bağlanmak istemiyorum' };
 }
 

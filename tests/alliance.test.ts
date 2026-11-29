@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { issue } from '../src/sim/commands';
 import { CFG } from '../src/sim/data';
-import { allianceAllowed, allyOf, pactOf } from '../src/sim/diplomacy';
+import { aiAcceptsAlliance, allianceAllowed, allyOf, pactOf } from '../src/sim/diplomacy';
 import { addUnit, createGame } from '../src/sim/state';
 import type { Game } from '../src/sim/types';
 import { run, squad, tcOf } from './helpers';
@@ -135,11 +135,32 @@ describe('Askeri İttifak', () => {
     expect(s.coWinner).toBe(1);
   });
 
-  it('AI traders with a pact and a good relation ally of their own accord', () => {
+  it('two AI traders ally only once one of them is at war with a third', () => {
     const s = game([]);
+    s.ai.forEach((st) => { st.nextThink = st.nextStrategy = 1e9; });
     friends(s, 1, 2);
-    run(s, CFG.ai.strategySeconds + 2);
+    // Asked directly, in either direction: no threat, no alliance.
+    expect(aiAcceptsAlliance(s, 1, 2).ok).toBe(false);
+    expect(aiAcceptsAlliance(s, 2, 1).ok).toBe(false);
+    expect(issue(s, 1, { type: 'proposeAlliance', to: 2 }).ok).toBe(false);
+    expect(allyOf(s, 1)).toBe(-1);
+    // The expander attacks one of them: now both the attacked and its friend will agree.
+    const raiders = squad(s, 3, 'infantry', 1, 2, 2);
+    expect(issue(s, 3, { type: 'attack', units: [raiders[0].id], target: tcOf(s, 2).id, building: true }).ok).toBe(true);
+    expect(aiAcceptsAlliance(s, 1, 2).ok).toBe(true);
+    expect(aiAcceptsAlliance(s, 2, 1).ok).toBe(true);
+    // Left to themselves they then propose it.
+    s.ai.forEach((st) => { st.nextStrategy = 0; });
+    run(s, 1);
     expect(allyOf(s, 1)).toBe(2);
+  });
+
+  it('a strategy that always takes pacts does not exempt an AI pair from needing a threat', () => {
+    const s = game([]);
+    s.ai.forEach((st) => { st.nextThink = st.nextStrategy = 1e9; });
+    s.players[1].policy = { pacts: 'always' };
+    friends(s, 1, 2);
+    expect(aiAcceptsAlliance(s, 1, 2).ok).toBe(false);
   });
 
   it('a war that began before the alliance still brings the new ally in', () => {

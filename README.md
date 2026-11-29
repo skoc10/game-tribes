@@ -42,6 +42,7 @@ npm run simulate  # ekransız yapay zekâ maçları ve kazanma oranları
 - `src/render/` — Phaser 3 sahnesi ve arayüz.
 - `tests/` — simülasyon testleri.
 - `scripts/simulate.ts` — yapay zekâ–yapay zekâ maçlarıyla denge ölçümü.
+- `scripts/lineup.ts` — belirli dizilişleri (ör. `"sancak/t kul/e tasocak/t"`) yerleşik yapay zekâyla ölçer; ortak zaferi iki müttefike de yazar.
 - `scripts/arena.ts` — dört halkın, farklı yazarların stratejileriyle aynı maçta oynadığı arena.
 
 ## Dokümanlar

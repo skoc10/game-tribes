@@ -1,7 +1,7 @@
 import { clsOf, isFighter } from './combat';
 import { agePrereqCount, issue } from './commands';
 import { BUILDINGS, CFG, TECHS, canAfford, techCost, unitCost } from './data';
-import { aiAccepts, allianceAllowed, allyOf, coalitionAgainst, endPact, openHostilities, pactAllowed, pactOf, power, proposeAlliance, proposePact } from './diplomacy';
+import { aiAccepts, allianceAllowed, allyOf, atWarWithThird, coalitionAgainst, endPact, openHostilities, pactAllowed, pactOf, power, proposeAlliance, proposePact } from './diplomacy';
 import { isVisible } from './fog';
 import { walkable } from './path';
 import { inPeace } from './relations';
@@ -359,10 +359,10 @@ function strategy(v: View): void {
 
   const pacts = pol(s, me).pacts;
   if (pacts !== 'never' && (p.personality === 'trader' || pacts === 'always')) for (const o of rivals) offer(s, me, o.id);
-  // A trader ties itself to its best friend among its pact partners when the rules allow it.
+  // A trader under threat, or whose friend is, ties itself to its best friend among its pact partners.
   if (pacts !== 'never' && (p.personality === 'trader' || pacts === 'always') && allyOf(s, me) < 0) {
     // Not to whoever holds the relic, and not again for a while after an offer.
-    const friend = rivals.filter((o) => o.id !== s.relic.owner && allianceAllowed(s, me, o.id).ok && s.time - st.lastOffer[o.id] >= 180)
+    const friend = rivals.filter((o) => o.id !== s.relic.owner && (!o.isAI || atWarWithThird(s, me, o.id) || atWarWithThird(s, o.id, me)) && allianceAllowed(s, me, o.id).ok && s.time - st.lastOffer[o.id] >= 180)
       .sort((a, b) => s.diplo.relation[me][b.id] - s.diplo.relation[me][a.id] || a.id - b.id)[0];
     if (friend) { st.lastOffer[friend.id] = s.time; proposeAlliance(s, me, friend.id); }
   }

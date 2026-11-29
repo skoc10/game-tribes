@@ -7,13 +7,16 @@ import { walkable } from './path';
 import { inPeace } from './relations';
 import { relicCountdown } from './rules';
 import { canPlace, nearestNode, popCap, popUsed } from './state';
-import { T_BUSH, T_CRYSTAL, T_TREE, type Building, type Game, type ResourceKind, type Unit } from './types';
+import { T_BUSH, T_CRYSTAL, T_TREE, type Building, type Game, type Policy, type ResourceKind, type Unit } from './types';
 
 const A = CFG.ai;
 /** The level's settings: easier levels grow more slowly and keep smaller armies, with no change to the rules. */
 const level = (s: Game) => CFG.difficulty[s.difficulty];
 /** Army thresholds shrink with the level's army size, so a small army still does something with itself. */
 const scaled = (s: Game, n: number) => Math.max(3, n * (level(s).armyWar / A.armyWar));
+/** A seat's own strategy, where it has one; each field stands in for a built-in habit. */
+const pol = (s: Game, me: number): Policy => s.players[me].policy ?? {};
+const ageUpAt = (s: Game, me: number) => pol(s, me).ageUpVillagers ?? Math.min(12, level(s).villagers);
 const TERRAIN: Record<ResourceKind, number> = { food: T_BUSH, wood: T_TREE, crystal: T_CRYSTAL };
 const KIND_OF_TERRAIN: Record<number, ResourceKind> = { [T_BUSH]: 'food', [T_TREE]: 'wood', [T_CRYSTAL]: 'crystal' };
 /** What to train against each enemy class. */
@@ -115,7 +118,7 @@ function economy(v: View): void {
   const tc = has(v, 'towncenter', true);
   if (!has(v, 'towncenter')) { build(v, 'towncenter'); return; }
   // Easier levels take their time between villagers: the slower start is the handicap, not cheaper or dearer goods.
-  if (tc && tc.queue.length === 0 && v.villagers.length < level(s).villagers && s.time - s.ai[me].lastVillager >= level(s).villagerEvery
+  if (tc && tc.queue.length === 0 && v.villagers.length < (pol(s, me).villagers ?? level(s).villagers) && s.time - s.ai[me].lastVillager >= level(s).villagerEvery
     && issue(s, me, { type: 'train', building: tc.id, unit: 'villager' }).ok) s.ai[me].lastVillager = s.time;
 
   const share: Record<ResourceKind, number> = p.age >= 2 ? { food: 0.5, wood: 0.32, crystal: 0.18 } : { food: 0.55, wood: 0.45, crystal: 0 };
@@ -148,11 +151,11 @@ function economy(v: View): void {
   const cap = popCap(s, me);
   if (cap < CFG.popMax && cap - popUsed(s, me) <= 3 && !v.mine.some((b) => b.type === 'house' && b.progress < 1)) build(v, 'house');
   if (!has(v, 'barracks') && v.villagers.length >= 7) build(v, 'barracks');
-  if (p.age === 1 && tc && !tc.research && s.time >= level(s).ageUpAfter && v.villagers.length >= Math.min(12, level(s).villagers) && agePrereqCount(s, me) >= CFG.age2.prereq) issue(s, me, { type: 'ageUp', building: tc.id });
+  if (p.age === 1 && tc && !tc.research && s.time >= level(s).ageUpAfter && v.villagers.length >= ageUpAt(s, me) && agePrereqCount(s, me) >= CFG.age2.prereq) issue(s, me, { type: 'ageUp', building: tc.id });
   if (p.age >= 2) {
     for (const type of ['archery', 'stable', 'blacksmith']) if (!has(v, type)) { build(v, type); break; }
     const smith = has(v, 'blacksmith', true);
-    if (smith && !smith.research)
+    if (smith && !smith.research && pol(s, me).research !== false)
       for (const tech of Object.keys(TECHS))
         if (!p.upgrades.includes(tech) && canAfford(p, techCost(p, tech)) && issue(s, me, { type: 'research', building: smith.id, tech }).ok) break;
   }
@@ -162,17 +165,30 @@ function economy(v: View): void {
 function recruit(v: View): void {
   const { s, me } = v, p = s.players[me];
   const queued = v.mine.reduce((n, b) => n + b.queue.filter((q) => q.unit !== 'villager').length, 0);
-  if (v.soldiers.length + queued >= (inPeace(s) ? level(s).armyPeace : level(s).armyWar)) return;
+  if (v.soldiers.length + queued >= (inPeace(s) ? pol(s, me).armyPeace ?? level(s).armyPeace : pol(s, me).armyWar ?? level(s).armyWar)) return;
   // While saving for the next age, keep enough aside to pay for it.
-  const saving = p.age === 1 && v.villagers.length >= Math.min(12, level(s).villagers);
+  const saving = p.age === 1 && v.villagers.length >= ageUpAt(s, me);
   const seen: Record<string, number> = {};
   for (const u of s.units)
     if (u.owner >= 0 && u.owner !== me && isFighter(u) && isVisible(s, me, u.x, u.y)) seen[clsOf(u)] = (seen[clsOf(u)] ?? 0) + 1;
   const top = Object.keys(COUNTER).sort((a, b) => (seen[b] ?? 0) - (seen[a] ?? 0))[0];
-  const rotation = ['infantry', 'archer', 'cavalry'][(v.soldiers.length + queued) % 3];
+  let rotation = ['infantry', 'archer', 'cavalry'][(v.soldiers.length + queued) % 3];
+  const mix = pol(s, me).mix;
+  if (mix) {
+    // Train whichever class is furthest below its share of the army.
+    const have: Record<string, number> = { infantry: 0, archer: 0, cavalry: 0 };
+    for (const u of v.soldiers) have[u.type]++;
+    for (const b of v.mine) for (const q of b.queue) if (q.unit in have) have[q.unit]++;
+    const total = (mix.infantry ?? 0) + (mix.archer ?? 0) + (mix.cavalry ?? 0) || 1, n = v.soldiers.length + queued + 1;
+    let gap = -Infinity;
+    for (const k of ['infantry', 'archer', 'cavalry'] as const) {
+      const g = ((mix[k] ?? 0) / total) * n - have[k];
+      if (g > gap) { gap = g; rotation = k; }
+    }
+  }
   // Spare crystal is best spent on cavalry.
   const rich = p.res.crystal >= A.crystalEnough ? ['cavalry'] : [];
-  for (const type of [(seen[top] ?? 0) > 0 ? COUNTER[top] : rotation, ...rich, 'infantry']) {
+  for (const type of [(seen[top] ?? 0) > 0 && pol(s, me).counter !== false ? COUNTER[top] : rotation, ...rich, 'infantry']) {
     const b = has(v, TRAINED_AT[type], true);
     if (!b || b.queue.length >= 2) continue;
     const cost = unitCost(p, type);
@@ -252,7 +268,7 @@ function command(v: View): void {
   let camp = -1, campD = Infinity;
   s.camps.forEach((c, i) => {
     const d = dist(c.x, c.y, base.x + 0.5, base.y + 0.5);
-    if (c.alive > 0 && v.army.length >= A.campArmy[c.tier - 1] && d < campD) { camp = i; campD = d; }
+    if (pol(s, me).hunt !== false && c.alive > 0 && v.army.length >= A.campArmy[c.tier - 1] && d < campD) { camp = i; campD = d; }
   });
   if (camp >= 0) return marchTogether(v, s.camps[camp].x, s.camps[camp].y, A.campArmy[s.camps[camp].tier - 1], CFG.camp.leash);
   const dx = Math.sign(Math.round(s.center.x - base.x)), dy = Math.sign(Math.round(s.center.y - base.y));
@@ -313,7 +329,8 @@ function strategy(v: View): void {
   const truce = st.enemy >= 0 ? pactOf(s, me, st.enemy) : null;
   if (truce && truce.endsAt < 0) { st.enemy = -1; st.goal = 'none'; }
 
-  if (p.personality === 'trader') for (const o of rivals) offer(s, me, o.id);
+  const pacts = pol(s, me).pacts;
+  if (pacts !== 'never' && (p.personality === 'trader' || pacts === 'always')) for (const o of rivals) offer(s, me, o.id);
   if (inPeace(s)) return;
 
   // Everyone turns on a proven traitor, and on whoever is about to win with the relic.
@@ -336,24 +353,26 @@ function strategy(v: View): void {
   // Easier levels leave the player alone for a while after the horn: no march of its own choosing yet.
   if (s.time < s.peaceEnd + level(s).quietAfterPeace) { st.goal = 'none'; return; }
 
+  const relicArmy = pol(s, me).relicArmy ?? scaled(s, A.relicArmy), attackArmy = pol(s, me).attackArmy ?? scaled(s, A.attackArmy);
   if (p.personality === 'trader') {
     // The trader wants the relic, and fights only those already at war with it.
     st.enemy = -1;
-    st.goal = v.soldiers.length >= scaled(s, A.relicArmy) * st.nerve || holder === me ? 'relic' : 'none';
+    st.goal = v.soldiers.length >= relicArmy * st.nerve || holder === me ? 'relic' : 'none';
     if (st.goal === 'relic') breakStandOff(v);
     return;
   }
 
   // The expander marches on the weakest neighbour once its army is ready, and sues for peace when losing.
   const strength = (id: number) => power(s, id) + s.buildings.filter((b) => b.owner === id).length * 50;
-  if (st.enemy < 0) st.enemy = rivals.slice().sort((a, b) => strength(a.id) - strength(b.id))[0]?.id ?? -1;
+  const pick = pol(s, me).target === 'strongest' ? -1 : 1;
+  if (st.enemy < 0) st.enemy = rivals.slice().sort((a, b) => pick * (strength(a.id) - strength(b.id)) || a.id - b.id)[0]?.id ?? -1;
   if (st.enemy < 0) return;
-  if (s.war[me][st.enemy] && power(s, me) < power(s, st.enemy) * 0.6) { offer(s, me, st.enemy); st.goal = 'none'; return; }
+  if (s.war[me][st.enemy] && power(s, me) < power(s, st.enemy) * 0.6) { if (pacts !== 'never') offer(s, me, st.enemy); st.goal = 'none'; return; }
   // Marching on a base favours the defender, so attack only with a clear edge; otherwise go for the relic.
-  const edge = power(s, me) >= power(s, st.enemy) * A.attackEdge;
-  if (v.soldiers.length >= scaled(s, A.attackArmy) * st.nerve && edge) {
+  const edge = power(s, me) >= power(s, st.enemy) * (pol(s, me).attackEdge ?? A.attackEdge);
+  if (v.soldiers.length >= attackArmy * st.nerve && edge) {
     if (declare(s, me, st.enemy)) st.goal = 'attack';
-  } else if (st.goal !== 'attack' && v.soldiers.length >= scaled(s, A.relicArmy) * st.nerve) {
+  } else if (st.goal !== 'attack' && v.soldiers.length >= relicArmy * st.nerve) {
     st.goal = 'relic';
     breakStandOff(v);
   } else if (st.goal === 'relic' && s.relic.owner !== me && v.soldiers.length < A.retreatArmy) {

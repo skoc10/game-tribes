@@ -1,0 +1,360 @@
+{
+  "set": "diplomacy.caravanPerMinute=12",
+  "strategies": {
+    "sancak": {
+      "author": "haiku-1",
+      "personality": "trader",
+      "policy": {
+        "villagers": 26,
+        "ageUpVillagers": 12,
+        "armyPeace": 6,
+        "armyWar": 34,
+        "mix": {
+          "infantry": 2,
+          "archer": 1,
+          "cavalry": 2
+        },
+        "relicArmy": 12,
+        "pacts": "always"
+      },
+      "notes": "Boom on farms, accept every pact for caravan crystal, take the relic with about 12 soldiers."
+    },
+    "kul": {
+      "author": "haiku-2",
+      "personality": "expander",
+      "policy": {
+        "villagers": 24,
+        "ageUpVillagers": 12,
+        "armyPeace": 8,
+        "armyWar": 32,
+        "mix": {
+          "infantry": 3,
+          "archer": 1,
+          "cavalry": 1
+        },
+        "attackArmy": 12,
+        "attackEdge": 1.25,
+        "relicArmy": 14,
+        "hunt": true,
+        "target": "weakest"
+      },
+      "notes": "Hunt camps in peace for loot, infantry-heavy army, march on the weakest neighbour with a clear edge."
+    },
+    "yaprak": {
+      "author": "haiku-3",
+      "personality": "expander",
+      "policy": {
+        "villagers": 24,
+        "ageUpVillagers": 14,
+        "armyPeace": 8,
+        "armyWar": 32,
+        "mix": {
+          "infantry": 1,
+          "archer": 2,
+          "cavalry": 1
+        },
+        "attackArmy": 14,
+        "attackEdge": 1.4,
+        "relicArmy": 14,
+        "target": "weakest"
+      },
+      "notes": "Boom to Kale Çağı, mass archers behind an infantry screen, attack only with a 1.4x edge."
+    },
+    "tasocak": {
+      "author": "haiku-4",
+      "personality": "trader",
+      "policy": {
+        "villagers": 22,
+        "mix": {
+          "infantry": 3,
+          "archer": 2,
+          "cavalry": 0
+        },
+        "counter": false,
+        "attackArmy": 12,
+        "attackEdge": 1.5,
+        "relicArmy": 18
+      },
+      "notes": "Turtle on strong buildings, infantry and archers, no cavalry, hold the relic with 18."
+    }
+  },
+  "own": {
+    "title": "Kendi stratejisiyle",
+    "games": 96,
+    "undecided": 0,
+    "minutes": 3083.594999999999,
+    "byRace": {
+      "tasocak": {
+        "played": 96,
+        "wins": 12,
+        "kinds": {
+          "relic": 12
+        },
+        "firstOut": 43
+      },
+      "kul": {
+        "played": 96,
+        "wins": 25,
+        "kinds": {
+          "conquest": 15,
+          "relic": 10
+        },
+        "firstOut": 3
+      },
+      "yaprak": {
+        "played": 96,
+        "wins": 18,
+        "kinds": {
+          "conquest": 7,
+          "relic": 11
+        },
+        "firstOut": 1
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 41,
+        "kinds": {
+          "relic": 41
+        },
+        "firstOut": 4
+      }
+    },
+    "byStrategy": {
+      "tasocak": {
+        "played": 96,
+        "wins": 12,
+        "kinds": {
+          "relic": 12
+        },
+        "firstOut": 43
+      },
+      "kul": {
+        "played": 96,
+        "wins": 25,
+        "kinds": {
+          "conquest": 15,
+          "relic": 10
+        },
+        "firstOut": 3
+      },
+      "yaprak": {
+        "played": 96,
+        "wins": 18,
+        "kinds": {
+          "conquest": 7,
+          "relic": 11
+        },
+        "firstOut": 1
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 41,
+        "kinds": {
+          "relic": 41
+        },
+        "firstOut": 4
+      }
+    }
+  },
+  "swapped": {
+    "title": "Stratejiler halklara rastgele dağıtılarak",
+    "games": 96,
+    "undecided": 0,
+    "minutes": 3328.7816666666663,
+    "byRace": {
+      "kul": {
+        "played": 96,
+        "wins": 29,
+        "kinds": {
+          "conquest": 5,
+          "relic": 24
+        },
+        "firstOut": 6
+      },
+      "yaprak": {
+        "played": 96,
+        "wins": 23,
+        "kinds": {
+          "relic": 21,
+          "conquest": 2
+        },
+        "firstOut": 5
+      },
+      "tasocak": {
+        "played": 96,
+        "wins": 19,
+        "kinds": {
+          "relic": 19
+        },
+        "firstOut": 12
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 25,
+        "kinds": {
+          "relic": 21,
+          "conquest": 4
+        },
+        "firstOut": 8
+      }
+    },
+    "byStrategy": {
+      "kul": {
+        "played": 96,
+        "wins": 17,
+        "kinds": {
+          "conquest": 4,
+          "relic": 13
+        },
+        "firstOut": 8
+      },
+      "yaprak": {
+        "played": 96,
+        "wins": 25,
+        "kinds": {
+          "relic": 18,
+          "conquest": 7
+        },
+        "firstOut": 7
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 25,
+        "kinds": {
+          "relic": 25
+        },
+        "firstOut": 2
+      },
+      "tasocak": {
+        "played": 96,
+        "wins": 29,
+        "kinds": {
+          "relic": 29
+        },
+        "firstOut": 14
+      }
+    }
+  },
+  "standard": {
+    "title": "Yerleşik yapay zekâ, her halka rastgele kişilik",
+    "games": 96,
+    "undecided": 4,
+    "minutes": 3298.8883333333324,
+    "byRace": {
+      "yaprak": {
+        "played": 96,
+        "wins": 6,
+        "kinds": {
+          "relic": 6
+        },
+        "firstOut": 8
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 36,
+        "kinds": {
+          "relic": 25,
+          "conquest": 11
+        },
+        "firstOut": 5
+      },
+      "tasocak": {
+        "played": 96,
+        "wins": 15,
+        "kinds": {
+          "conquest": 3,
+          "relic": 12
+        },
+        "firstOut": 28
+      },
+      "kul": {
+        "played": 96,
+        "wins": 35,
+        "kinds": {
+          "relic": 27,
+          "conquest": 8
+        },
+        "firstOut": 4
+      }
+    },
+    "byStrategy": {
+      "expander": {
+        "played": 192,
+        "wins": 40,
+        "kinds": {
+          "relic": 18,
+          "conquest": 22
+        },
+        "firstOut": 19
+      },
+      "trader": {
+        "played": 192,
+        "wins": 52,
+        "kinds": {
+          "relic": 52
+        },
+        "firstOut": 26
+      }
+    }
+  },
+  "shipped": {
+    "title": "Yerleşik yapay zekâ, oyundaki varsayılan kişilikler",
+    "games": 96,
+    "undecided": 1,
+    "minutes": 3447.5550000000017,
+    "byRace": {
+      "tasocak": {
+        "played": 96,
+        "wins": 23,
+        "kinds": {
+          "relic": 23
+        },
+        "firstOut": 33
+      },
+      "kul": {
+        "played": 96,
+        "wins": 19,
+        "kinds": {
+          "conquest": 10,
+          "relic": 9
+        },
+        "firstOut": 2
+      },
+      "yaprak": {
+        "played": 96,
+        "wins": 1,
+        "kinds": {
+          "relic": 1
+        },
+        "firstOut": 5
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 52,
+        "kinds": {
+          "relic": 52
+        },
+        "firstOut": 5
+      }
+    },
+    "byStrategy": {
+      "trader": {
+        "played": 192,
+        "wins": 75,
+        "kinds": {
+          "relic": 75
+        },
+        "firstOut": 38
+      },
+      "expander": {
+        "played": 192,
+        "wins": 20,
+        "kinds": {
+          "conquest": 10,
+          "relic": 10
+        },
+        "firstOut": 7
+      }
+    }
+  }
+}

@@ -41,9 +41,11 @@ npm run simulate  # ekransız yapay zekâ maçları ve kazanma oranları
 - `src/render/` — Phaser 3 sahnesi ve arayüz.
 - `tests/` — simülasyon testleri.
 - `scripts/simulate.ts` — yapay zekâ–yapay zekâ maçlarıyla denge ölçümü.
+- `scripts/arena.ts` — dört halkın, farklı yazarların stratejileriyle aynı maçta oynadığı arena.
 
 ## Dokümanlar
 
 - [Oyun Tasarım Dokümanı (GDD)](docs/GDD.md)
 - [Kâğıt Prototip Kiti](docs/kagit-prototip.md)
 - [Denge Raporu (MVP)](docs/denge-raporu.md)
+- [Dört Halk Arenası](docs/arena.md) ve [arena denge değerlendirmesi](docs/arena/rapor.md)

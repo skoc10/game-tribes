@@ -93,6 +93,8 @@ export function aiAccepts(s: Game, ai: number, from: number): Answer {
   const me = s.players[ai];
   if (coalitionAgainst(s, from)) return { ok: false, reason: 'Sözünü tutmayanla anlaşmam' };
   if (s.relic.owner === from) return { ok: false, reason: 'Kadim Harabe elindeyken seninle anlaşamam' };
+  if (me.policy?.pacts === 'never') return { ok: false, reason: 'Kimseyle anlaşma yapmıyorum' };
+  if (me.policy?.pacts === 'always') return { ok: true };
   if (me.personality === 'trader') {
     if (s.diplo.trust[from] < 50) return { ok: false, reason: `Sana yeterince güvenmiyorum (Güvenilirlik ${s.diplo.trust[from]}/50)` };
     return { ok: true };

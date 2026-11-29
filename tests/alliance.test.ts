@@ -141,4 +141,115 @@ describe('Askeri İttifak', () => {
     run(s, CFG.ai.strategySeconds + 2);
     expect(allyOf(s, 1)).toBe(2);
   });
+
+  it('a war that began before the alliance still brings the new ally in', () => {
+    const s = game();
+    const raiders = squad(s, 3, 'infantry', 3, tcOf(s, 0).tx + 5, tcOf(s, 0).ty);
+    issue(s, 3, { type: 'attack', units: raiders.map((u) => u.id), target: tcOf(s, 0).id, building: true });
+    expect(s.war[1][3]).toBe(false);
+    friends(s, 0, 1);
+    expect(issue(s, 0, { type: 'proposeAlliance', to: 1 }).ok).toBe(true);
+    expect(s.war[1][3]).toBe(true);
+    squad(s, 1, 'infantry', 6, s.bases[1].x + 4, s.bases[1].y - 4);
+    run(s, 6);
+    expect(s.events.some((e) => e.player === 0 && e.text.includes('asker gönderiyor'))).toBe(true);
+  });
+
+  it('an AI ally arriving on the relic does not turn on its ally', () => {
+    const s = game();
+    s.units = s.units.filter((u) => u.type === 'villager');
+    friends(s, 0, 1);
+    issue(s, 0, { type: 'proposeAlliance', to: 1 });
+    s.relic.owner = 0;
+    for (let i = 0; i < 4; i++) addUnit(s, 0, 'infantry', s.relic.x + 0.5, s.relic.y + 0.5);
+    for (let i = 0; i < 4; i++) addUnit(s, 1, 'infantry', s.relic.x - 0.5, s.relic.y - 0.5);
+    s.ai[1].goal = 'relic';
+    run(s, CFG.ai.strategySeconds * 3 + 2);
+    expect(allyOf(s, 0)).toBe(1);
+    expect(pactOf(s, 0, 1)!.endsAt).toBe(-1);
+    expect(s.relic.counting).toBe(true);
+  });
+
+  it('giving notice ends the alliance at once, though the pact runs out its notice', () => {
+    const s = game([0, 1]);
+    friends(s, 0, 1);
+    issue(s, 0, { type: 'proposeAlliance', to: 1 });
+    issue(s, 1, { type: 'answerPact', from: 0, accept: true, alliance: true });
+    expect(allyOf(s, 0)).toBe(1);
+    issue(s, 0, { type: 'endPact', other: 1 });
+    expect(allyOf(s, 0)).toBe(-1);
+    expect(pactOf(s, 0, 1)).not.toBeNull();
+    for (const p of [2, 3]) { s.players[p].alive = false; s.units = s.units.filter((u) => u.owner !== p); }
+    run(s, 1);
+    expect(s.winner).toBe(-1);
+  });
+
+  it('no alliance with the last rival standing', () => {
+    const s = game();
+    friends(s, 0, 1);
+    for (const p of [2, 3]) s.players[p].alive = false;
+    expect(issue(s, 0, { type: 'proposeAlliance', to: 1 }).ok).toBe(false);
+  });
+
+  it('an AI will not ally with whoever holds the relic', () => {
+    const s = game();
+    friends(s, 0, 1);
+    s.relic.owner = 0;
+    expect(issue(s, 0, { type: 'proposeAlliance', to: 1 }).ok).toBe(false);
+  });
+
+  it('a call lapses without penalty when the war it was about ends', () => {
+    const s = game([0, 3]);
+    friends(s, 0, 1);
+    issue(s, 0, { type: 'proposeAlliance', to: 1 });
+    const raiders = squad(s, 3, 'infantry', 1, 2, 2);
+    issue(s, 3, { type: 'attack', units: raiders.map((u) => u.id), target: tcOf(s, 1).id, building: true });
+    expect(s.diplo.calls).toHaveLength(1);
+    const before = s.diplo.relation[0][1], trust = s.diplo.trust[0];
+    pact(s, 3, 1);
+    run(s, D.callSeconds + 1);
+    expect(s.diplo.calls).toHaveLength(0);
+    expect(s.diplo.relation[0][1]).toBe(before);
+    expect(s.diplo.trust[0]).toBeGreaterThanOrEqual(trust);
+  });
+
+  it('a human can answer a call by declaring war without a target in sight', () => {
+    const s = game([0, 3]);
+    friends(s, 0, 1);
+    issue(s, 0, { type: 'proposeAlliance', to: 1 });
+    const raiders = squad(s, 3, 'infantry', 1, 2, 2);
+    issue(s, 3, { type: 'attack', units: raiders.map((u) => u.id), target: tcOf(s, 1).id, building: true });
+    expect(issue(s, 0, { type: 'declareWar', on: 3 }).ok).toBe(true);
+    expect(s.war[0][3]).toBe(true);
+    run(s, 1);
+    expect(s.diplo.calls).toHaveLength(0);
+  });
+
+  it('a pact offer and an alliance offer from one player are answered separately', () => {
+    const s = game([0, 1]);
+    friends(s, 0, 1);
+    s.diplo.pacts[0][1]!.until = s.time + 30;
+    s.diplo.pacts[1][0]!.until = s.time + 30;
+    expect(issue(s, 0, { type: 'proposeAlliance', to: 1 }).ok).toBe(true);
+    expect(issue(s, 0, { type: 'proposePact', to: 1 }).ok).toBe(true);
+    expect(s.diplo.offers).toHaveLength(2);
+    expect(issue(s, 1, { type: 'answerPact', from: 0, accept: true, alliance: false }).ok).toBe(true);
+    expect(allyOf(s, 0)).toBe(-1);
+    expect(issue(s, 1, { type: 'answerPact', from: 0, accept: true, alliance: true }).ok).toBe(true);
+    expect(allyOf(s, 0)).toBe(1);
+  });
+
+  it('an ally arriving does not restart a capture already under way', () => {
+    const s = game([0, 1]);
+    s.units = s.units.filter((u) => u.type === 'villager');
+    friends(s, 0, 1);
+    issue(s, 0, { type: 'proposeAlliance', to: 1 });
+    issue(s, 1, { type: 'answerPact', from: 0, accept: true, alliance: true });
+    addUnit(s, 1, 'infantry', s.relic.x + 0.5, s.relic.y + 0.5);
+    run(s, 10);
+    addUnit(s, 0, 'infantry', s.relic.x - 0.5, s.relic.y - 0.5);
+    run(s, 5);
+    expect(s.relic.captor).toBe(1);
+    expect(s.relic.progress).toBeGreaterThan(14);
+  });
 });

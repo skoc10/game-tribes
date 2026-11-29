@@ -134,8 +134,13 @@ export class GameScene extends Phaser.Scene {
       case 'pact': this.cmd({ type: 'proposePact', to: Number(arg) }); break;
       case 'ally': this.cmd({ type: 'proposeAlliance', to: Number(arg) }); break;
       case 'endpact': this.cmd({ type: 'endPact', other: Number(arg) }); break;
-      case 'accept': this.cmd({ type: 'answerPact', from: Number(arg), accept: true }); break;
-      case 'reject': this.cmd({ type: 'answerPact', from: Number(arg), accept: false }); break;
+      case 'accept':
+      case 'reject': {
+        const [from, kind] = arg.split('-');
+        this.cmd({ type: 'answerPact', from: Number(from), accept: action === 'accept', alliance: kind === 'a' });
+        break;
+      }
+      case 'war': this.cmd({ type: 'declareWar', on: Number(arg) }); break;
       case 'gift': {
         const [to, kind] = arg.split('-');
         this.cmd({ type: 'gift', to: Number(to), kind: kind as ResourceKind, amount: CFG.diplomacy.giftAmount });

@@ -33,10 +33,14 @@ export const pactOf = (s: Game, a: number, b: number): Pact | null => (a < 0 || 
 export function allyOf(s: Game, p: number): number {
   if (p < 0) return -1;
   const row = s.diplo.pacts[p];
-  for (let o = 0; o < row.length; o++) if (row[o]?.allied && s.players[o].alive) return o;
+  for (let o = 0; o < row.length; o++) if (allied(s, p, o) && s.players[o].alive) return o;
   return -1;
 }
-export const allied = (s: Game, a: number, b: number): boolean => !!pactOf(s, a, b)?.allied;
+/** Allies until one of them gives notice: from that moment the alliance is over, though the pact runs out its notice. */
+export function allied(s: Game, a: number, b: number): boolean {
+  const pact = pactOf(s, a, b);
+  return !!pact && pact.allied && pact.endsAt < 0;
+}
 export const isTraitor = (s: Game, p: number): boolean => s.time < s.diplo.traitorUntil[p];
 export const coalitionAgainst = (s: Game, p: number): boolean => s.time < s.diplo.coalitionUntil[p];
 
@@ -77,7 +81,7 @@ function makePact(s: Game, a: number, b: number): void {
   const pact: Pact = { until: Math.max(s.time, existing?.until ?? 0) + D.pactSeconds, endsAt: -1, endedBy: -1, allied: existing?.allied ?? false };
   s.diplo.pacts[a][b] = s.diplo.pacts[b][a] = pact;
   s.war[a][b] = s.war[b][a] = false;
-  s.diplo.offers = s.diplo.offers.filter((o) => !((o.from === a && o.to === b) || (o.from === b && o.to === a)));
+  s.diplo.offers = s.diplo.offers.filter((o) => o.alliance || !((o.from === a && o.to === b) || (o.from === b && o.to === a)));
   for (const [x, y] of [[a, b], [b, a]]) log(s, x, 'pact', `${s.players[y].name} ile Saldırmazlık Paktı yürürlükte (${D.pactSeconds / 60} dk).`);
 }
 
@@ -118,7 +122,9 @@ export function aiAccepts(s: Game, ai: number, from: number): Answer {
 export function allianceAllowed(s: Game, from: number, to: number): Answer {
   if (from === to || !s.players[to]?.alive) return { ok: false, reason: 'Geçersiz taraf' };
   const pact = pactOf(s, from, to);
-  if (pact?.allied) return { ok: false, reason: 'Zaten müttefiksiniz' };
+  if (allied(s, from, to)) return { ok: false, reason: 'Zaten müttefiksiniz' };
+  // With one rival left an alliance would simply end the match.
+  if (others(s).length < 3) return { ok: false, reason: 'İttifak için en az üç halk ayakta olmalı' };
   if (!pact || pact.endsAt >= 0) return { ok: false, reason: 'İttifak için önce yürürlükte bir Saldırmazlık Paktı olmalı' };
   if (allyOf(s, from) >= 0) return { ok: false, reason: 'Zaten bir müttefikin var; en fazla bir müttefik olur' };
   if (allyOf(s, to) >= 0) return { ok: false, reason: `${s.players[to].name} zaten başkasıyla müttefik` };
@@ -132,6 +138,7 @@ export function allianceAllowed(s: Game, from: number, to: number): Answer {
 export function aiAcceptsAlliance(s: Game, ai: number, from: number): Answer {
   const me = s.players[ai];
   if (coalitionAgainst(s, from)) return { ok: false, reason: 'Sözünü tutmayanla ittifak kurmam' };
+  if (s.relic.owner === from) return { ok: false, reason: 'Kadim Harabe elindeyken seninle ittifak kurmam' };
   if (me.policy?.pacts === 'never') return { ok: false, reason: 'Kimseyle anlaşma yapmıyorum' };
   if (me.personality === 'trader' || me.policy?.pacts === 'always') return { ok: true };
   // The expander wants an ally when it is at war with someone else, or is the weaker of the two.
@@ -147,6 +154,9 @@ function makeAlliance(s: Game, a: number, b: number): void {
   s.diplo.offers = s.diplo.offers.filter((o) => !((o.from === a && o.to === b) || (o.from === b && o.to === a)));
   for (const [x, y] of [[a, b], [b, a]]) log(s, x, 'ally', `${s.players[y].name} ile Askeri İttifak kuruldu: biriniz saldırıya uğrarsa diğeri yardıma gelir, biriniz kazanırsa ikiniz kazanırsınız.`);
   for (const o of others(s, a, b)) log(s, o.id, 'why', `${s.players[a].name} ve ${s.players[b].name} Askeri İttifak kurdu.`);
+  // Wars already under way count too: each partner is called on against whoever is fighting the other.
+  for (const x of [a, b])
+    for (const e of others(s, a, b)) if (s.war[x][e.id] && !pactOf(s, x, e.id)) callAlly(s, e.id, x);
 }
 
 export function proposeAlliance(s: Game, from: number, to: number): Answer {
@@ -176,6 +186,8 @@ function callAlly(s: Game, attacker: number, victim: number): void {
   const ally = allyOf(s, victim);
   if (ally < 0 || ally === attacker) return;
   const a = s.players[attacker].name, v = s.players[victim].name;
+  // Already in that war: nothing to ask.
+  if (s.war[ally][attacker] && !pactOf(s, ally, attacker)) return;
   if (!s.players[ally].isAI) {
     s.diplo.calls = s.diplo.calls.filter((c) => !(c.ally === ally && c.attacker === attacker));
     s.diplo.calls.push({ ally, victim, attacker, due: s.time + D.callSeconds });
@@ -184,7 +196,6 @@ function callAlly(s: Game, attacker: number, victim: number): void {
   }
   const pact = pactOf(s, ally, attacker);
   if (pact) { if (pact.endsAt < 0) endPact(s, ally, attacker); return; }
-  if (s.war[ally][attacker]) return;
   addRelation(s, ally, attacker, -D.warRelation, `${s.players[ally].name} müttefiki ${v} için savaşa girdi.`);
   s.war[ally][attacker] = s.war[attacker][ally] = true;
   log(s, ally, 'war', `${a} ile savaştasın.`);
@@ -197,7 +208,7 @@ export function proposePact(s: Game, from: number, to: number): Answer {
   if (!allowed.ok) return allowed;
   const target = s.players[to];
   if (!target.isAI) {
-    if (!s.diplo.offers.some((o) => o.from === from && o.to === to))
+    if (!s.diplo.offers.some((o) => o.from === from && o.to === to && !o.alliance))
       s.diplo.offers.push({ from, to, expires: s.time + D.offerSeconds });
     log(s, to, 'offer', `${s.players[from].name} Saldırmazlık Paktı teklif ediyor.`);
     return { ok: true };
@@ -211,8 +222,9 @@ export function proposePact(s: Game, from: number, to: number): Answer {
   return { ok: true };
 }
 
-export function answerOffer(s: Game, to: number, from: number, accept: boolean): Answer {
-  const offer = s.diplo.offers.find((o) => o.from === from && o.to === to);
+export function answerOffer(s: Game, to: number, from: number, accept: boolean, alliance?: boolean): Answer {
+  // Two offers from one player can be pending at once; the answer says which one it is for.
+  const offer = s.diplo.offers.find((o) => o.from === from && o.to === to && (alliance === undefined || !!o.alliance === alliance));
   if (!offer) return { ok: false, reason: 'Teklif artık geçerli değil' };
   s.diplo.offers = s.diplo.offers.filter((o) => o !== offer);
   if (!accept) return { ok: true };
@@ -244,7 +256,7 @@ export function endPact(s: Game, by: number, other: number): Answer {
   pact.endsAt = Math.min(s.time + D.noticeSeconds, pact.until);
   pact.endedBy = by;
   addTrust(s, by, -D.noticePenalty, `${s.players[other].name} ile paktı önceden bildirerek bitirdin.`);
-  log(s, other, 'pact', `${s.players[by].name} paktı ${D.noticeSeconds} saniye sonra bitireceğini bildirdi.`);
+  log(s, other, 'pact', `${s.players[by].name} ${pact.allied ? 'ittifakı bitirdi; pakt da' : 'paktı'} ${D.noticeSeconds} saniye sonra ${pact.allied ? 'bitecek' : 'bitireceğini bildirdi'}.`);
   log(s, by, 'pact', `${s.players[other].name} ile pakt ${D.noticeSeconds} saniye sonra bitecek.`);
   return { ok: true };
 }
@@ -342,6 +354,7 @@ export function stepDiplomacy(s: Game): void {
         dropPact(s, a.id, b.id);
         for (const [x, y] of [[a.id, b.id], [b.id, a.id]]) log(s, x, 'pact', `${s.players[y].name} ile pakt sona erdi.`);
       } else if (s.time >= pact.until) {
+        if (pact.allied) for (const [x, y] of [[a.id, b.id], [b.id, a.id]]) log(s, x, 'pact', `${s.players[y].name} ile Askeri İttifak'ın süresi doldu. Yenilemek için önce pakt teklif et.`);
         dropPact(s, a.id, b.id);
         for (const x of [a.id, b.id]) addTrust(s, x, D.pactKeptTrust, 'Bir paktı süresinin sonuna kadar tuttun.');
       }
@@ -351,7 +364,9 @@ export function stepDiplomacy(s: Game): void {
   d.offers = d.offers.filter((o) => s.time < o.expires && s.players[o.from].alive);
   // Calls to arms: answered by being at war with the attacker (or having given notice on a pact with them).
   d.calls = d.calls.filter((c) => {
-    const still = allied(s, c.ally, c.victim) && s.players[c.attacker].alive && s.players[c.victim].alive && s.players[c.ally].alive;
+    // The call lapses with the alliance, with any of the three, and with the war it was about.
+    const still = allied(s, c.ally, c.victim) && s.players[c.attacker].alive && s.players[c.victim].alive && s.players[c.ally].alive
+      && s.war[c.attacker][c.victim] && !pactOf(s, c.attacker, c.victim);
     if (!still) return false;
     const pact = pactOf(s, c.ally, c.attacker);
     if ((s.war[c.ally][c.attacker] && !pact) || (pact && pact.endsAt >= 0)) return false;

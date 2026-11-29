@@ -49,7 +49,8 @@ function stepRelic(s: Game): void {
   // its owner if one of them owns it, otherwise the lower seat.
   if (present.size === 2) {
     const [a, b] = [...present].sort((x, y) => x - y);
-    if (allied(s, a, b)) sole = r.owner === b ? b : a;
+    // Whoever was already taking it keeps doing so, so an arriving ally does not restart the capture.
+    if (allied(s, a, b)) sole = r.owner === a || r.owner === b ? r.owner : r.captor === b ? b : a;
   }
   // An ally standing alone on the owner's relic is guarding it, not taking it.
   if (sole >= 0 && r.owner >= 0 && allied(s, sole, r.owner)) sole = r.owner;

@@ -237,18 +237,21 @@ function marchTogether(v: View, x: number, y: number, first: number, reach: numb
 function aidAlly(v: View): void {
   const { s, me } = v, st = s.ai[me], ally = allyOf(s, me);
   if (ally < 0) return;
-  const home = s.bases[ally];
+  // Where the ally lives now, which is not always where it started.
+  const tc = s.buildings.find((b) => b.owner === ally && b.type === 'towncenter');
+  const home = tc ? { x: tc.tx + 1, y: tc.ty + 1 } : s.bases[ally];
   const raider = s.units.find((u) => u.owner >= 0 && u.owner !== me && u.owner !== ally && s.war[me][u.owner] && !pactOf(s, me, u.owner)
     && isFighter(u) && dist(u.x, u.y, home.x + 0.5, home.y + 0.5) < A.defendRadius);
   if (!raider) return;
-  const share = v.army.slice().sort((a, b) => a.id - b.id).slice(0, Math.ceil(v.army.length * CFG.diplomacy.aidShare));
+  // Soldiers with nothing to do go first, so a guard or a siege is not pulled apart before it has to be.
+  const share = v.army.slice().sort((a, b) => Number(!free(a)) - Number(!free(b)) || a.id - b.id).slice(0, Math.ceil(v.army.length * CFG.diplomacy.aidShare));
   // Order only those not already on their way or in the fight.
   const ids = share.filter((u) => dist(u.x, u.y, raider.x, raider.y) > ARRIVED
     && !(u.order.kind === 'attackMove' && dist(u.order.x, u.order.y, home.x + 0.5, home.y + 0.5) < A.defendRadius + ARRIVED)).map((u) => u.id);
   if (ids.length) issue(s, me, { type: 'attackMove', units: ids, x: raider.x, y: raider.y });
-  if (share.length && s.time - st.lastAid >= CFG.diplomacy.aidNoticeSeconds) {
+  if (ids.length && s.time - st.lastAid >= CFG.diplomacy.aidNoticeSeconds) {
     st.lastAid = s.time;
-    log(s, ally, 'ally', `Müttefikin ${s.players[me].name} yardıma ${share.length} asker gönderiyor!`, raider.x, raider.y);
+    log(s, ally, 'ally', `Müttefikin ${s.players[me].name} yardıma ${ids.length} asker gönderiyor!`, raider.x, raider.y);
   }
 }
 
@@ -333,7 +336,9 @@ function breakStandOff(v: View): void {
   const near = (u: Unit) => isFighter(u) && dist(u.x, u.y, s.relic.x, s.relic.y) <= CFG.relic.radius;
   if (!v.army.some(near)) return;
   const count = new Map<number, number>();
-  for (const u of s.units) if (u.owner >= 0 && u.owner !== me && near(u)) count.set(u.owner, (count.get(u.owner) ?? 0) + 1);
+  // An ally on the relic is sharing it, not blocking it.
+  const ally = allyOf(s, me);
+  for (const u of s.units) if (u.owner >= 0 && u.owner !== me && u.owner !== ally && near(u)) count.set(u.owner, (count.get(u.owner) ?? 0) + 1);
   // Ties go to the lower player id so the choice does not depend on unit order.
   const rival = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
   if (!rival || rival[1] < 2) return;
@@ -356,7 +361,8 @@ function strategy(v: View): void {
   if (pacts !== 'never' && (p.personality === 'trader' || pacts === 'always')) for (const o of rivals) offer(s, me, o.id);
   // A trader ties itself to its best friend among its pact partners when the rules allow it.
   if (pacts !== 'never' && (p.personality === 'trader' || pacts === 'always') && allyOf(s, me) < 0) {
-    const friend = rivals.filter((o) => allianceAllowed(s, me, o.id).ok && s.time - st.lastOffer[o.id] >= 60)
+    // Not to whoever holds the relic, and not again for a while after an offer.
+    const friend = rivals.filter((o) => o.id !== s.relic.owner && allianceAllowed(s, me, o.id).ok && s.time - st.lastOffer[o.id] >= 180)
       .sort((a, b) => s.diplo.relation[me][b.id] - s.diplo.relation[me][a.id] || a.id - b.id)[0];
     if (friend) { st.lastOffer[friend.id] = s.time; proposeAlliance(s, me, friend.id); }
   }

@@ -75,6 +75,8 @@ export interface Building {
 
 export interface Player {
   id: number; race: RaceId; name: string; isAI: boolean;
+  /** Overrides for the AI's habits; absent for the standard AI and for humans. */
+  policy?: Policy;
   /** AI temperament; empty for a human. */
   personality: Personality; res: Resources; age: number; alive: boolean;
   heroLevel: number; heroXp: number;
@@ -166,7 +168,37 @@ export interface Relic {
 }
 
 export type Personality = '' | 'trader' | 'expander';
-export interface PlayerSetup { race: RaceId; isAI: boolean; name?: string; personality?: Personality }
+/**
+ * A strategy for an AI seat: every field replaces one of the AI's built-in habits, and a field left
+ * out keeps the habit. Used to let different authors play the same rules in different ways.
+ */
+export interface Policy {
+  /** Villagers to train before stopping. */
+  villagers?: number;
+  /** Villagers needed before advancing to the Kale Çağı. */
+  ageUpVillagers?: number;
+  /** Soldiers to keep during the peace period, and once it is over. */
+  armyPeace?: number;
+  armyWar?: number;
+  /** Shares of each class to aim for, e.g. { infantry: 2, archer: 1, cavalry: 1 }. */
+  mix?: { infantry?: number; archer?: number; cavalry?: number };
+  /** Train the counter to enemy soldiers in sight instead of following the mix. */
+  counter?: boolean;
+  /** Soldiers needed before marching on a base, and how much stronger than the target to be. */
+  attackArmy?: number;
+  attackEdge?: number;
+  /** Soldiers needed before marching on the relic. */
+  relicArmy?: number;
+  /** Buy Demirci upgrades. */
+  research?: boolean;
+  /** Hunt neutral camps when there is nothing else to do. */
+  hunt?: boolean;
+  /** Which neighbour an expander marches on. */
+  target?: 'weakest' | 'strongest';
+  /** 'never' refuses and offers no pacts, 'always' offers them to everyone and accepts any it is allowed to. */
+  pacts?: 'default' | 'never' | 'always';
+}
+export interface PlayerSetup { race: RaceId; isAI: boolean; name?: string; personality?: Personality; policy?: Policy }
 export type Difficulty = 'cirak' | 'kasif' | 'komutan';
 export interface GameOptions {
   seed: number; players: PlayerSetup[]; peaceSeconds?: number;

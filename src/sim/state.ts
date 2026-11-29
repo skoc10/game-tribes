@@ -136,7 +136,7 @@ export function createGame(opts: GameOptions): Game {
   const node = CFG.nodeAmount;
   opts.players.forEach((setup, i) => {
     s.players.push({
-      id: i, race: setup.race, name: setup.name ?? RACES[setup.race].name, isAI: setup.isAI,
+      id: i, race: setup.race, name: setup.name ?? RACES[setup.race].name, isAI: setup.isAI, policy: setup.isAI ? setup.policy : undefined,
       personality: setup.isAI ? setup.personality ?? (setup.race === 'kul' || setup.race === 'yaprak' ? 'expander' : 'trader') : '',
       res: { ...CFG.startResources }, age: 1, alive: true, heroLevel: 1, heroXp: 0, heroRespawn: -1, upgrades: [], tcLostAt: -1,
     });

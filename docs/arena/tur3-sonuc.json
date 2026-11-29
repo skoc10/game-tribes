@@ -1,0 +1,283 @@
+{
+  "strategies": {
+    "sancak": {
+      "author": "haiku-1",
+      "personality": "trader",
+      "policy": {
+        "villagers": 26,
+        "ageUpVillagers": 12,
+        "armyPeace": 8,
+        "armyWar": 36,
+        "mix": {
+          "infantry": 3,
+          "archer": 1,
+          "cavalry": 2
+        },
+        "relicArmy": 12,
+        "pacts": "always"
+      },
+      "notes": "relicArmy back to 12, more infantry against the cavalry others now field."
+    },
+    "kul": {
+      "author": "haiku-2",
+      "personality": "trader",
+      "policy": {
+        "villagers": 26,
+        "ageUpVillagers": 12,
+        "armyPeace": 10,
+        "armyWar": 34,
+        "mix": {
+          "infantry": 2,
+          "archer": 1,
+          "cavalry": 2
+        },
+        "counter": true,
+        "relicArmy": 12,
+        "research": true,
+        "hunt": true,
+        "pacts": "always"
+      },
+      "notes": "Unchanged from round 2."
+    },
+    "yaprak": {
+      "author": "haiku-3",
+      "personality": "trader",
+      "policy": {
+        "villagers": 26,
+        "ageUpVillagers": 12,
+        "armyPeace": 8,
+        "armyWar": 34,
+        "mix": {
+          "infantry": 1,
+          "archer": 2,
+          "cavalry": 1
+        },
+        "relicArmy": 12,
+        "pacts": "always"
+      },
+      "notes": "Switched to trader: nearly every match is decided by the relic."
+    },
+    "tasocak": {
+      "author": "haiku-4",
+      "personality": "trader",
+      "policy": {
+        "villagers": 24,
+        "armyPeace": 8,
+        "armyWar": 36,
+        "mix": {
+          "infantry": 3,
+          "archer": 2,
+          "cavalry": 1
+        },
+        "counter": true,
+        "attackArmy": 12,
+        "attackEdge": 1.5,
+        "relicArmy": 16,
+        "pacts": "always"
+      },
+      "notes": "Unchanged from round 2."
+    }
+  },
+  "own": {
+    "title": "Kendi stratejisiyle",
+    "games": 80,
+    "undecided": 0,
+    "minutes": 2797.915000000001,
+    "byRace": {
+      "sancak": {
+        "played": 80,
+        "wins": 49,
+        "kinds": {
+          "relic": 49
+        },
+        "firstOut": 0
+      },
+      "kul": {
+        "played": 80,
+        "wins": 11,
+        "kinds": {
+          "relic": 11
+        },
+        "firstOut": 0
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 9,
+        "kinds": {
+          "relic": 9
+        },
+        "firstOut": 0
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 11,
+        "kinds": {
+          "relic": 11
+        },
+        "firstOut": 0
+      }
+    },
+    "byStrategy": {
+      "sancak": {
+        "played": 80,
+        "wins": 49,
+        "kinds": {
+          "relic": 49
+        },
+        "firstOut": 0
+      },
+      "kul": {
+        "played": 80,
+        "wins": 11,
+        "kinds": {
+          "relic": 11
+        },
+        "firstOut": 0
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 9,
+        "kinds": {
+          "relic": 9
+        },
+        "firstOut": 0
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 11,
+        "kinds": {
+          "relic": 11
+        },
+        "firstOut": 0
+      }
+    }
+  },
+  "swapped": {
+    "title": "Stratejiler halklar arasında döndürülerek",
+    "games": 80,
+    "undecided": 0,
+    "minutes": 2833.830000000001,
+    "byRace": {
+      "sancak": {
+        "played": 80,
+        "wins": 41,
+        "kinds": {
+          "relic": 41
+        },
+        "firstOut": 0
+      },
+      "kul": {
+        "played": 80,
+        "wins": 22,
+        "kinds": {
+          "relic": 22
+        },
+        "firstOut": 0
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 9,
+        "kinds": {
+          "relic": 9
+        },
+        "firstOut": 0
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 8,
+        "kinds": {
+          "relic": 8
+        },
+        "firstOut": 0
+      }
+    },
+    "byStrategy": {
+      "sancak": {
+        "played": 80,
+        "wins": 18,
+        "kinds": {
+          "relic": 18
+        },
+        "firstOut": 0
+      },
+      "kul": {
+        "played": 80,
+        "wins": 20,
+        "kinds": {
+          "relic": 20
+        },
+        "firstOut": 0
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 22,
+        "kinds": {
+          "relic": 22
+        },
+        "firstOut": 0
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 20,
+        "kinds": {
+          "relic": 20
+        },
+        "firstOut": 0
+      }
+    }
+  },
+  "standard": {
+    "title": "Hepsi aynı yerleşik yapay zekâyla",
+    "games": 80,
+    "undecided": 1,
+    "minutes": 2774.0950000000007,
+    "byRace": {
+      "sancak": {
+        "played": 80,
+        "wins": 31,
+        "kinds": {
+          "relic": 23,
+          "conquest": 8
+        },
+        "firstOut": 6
+      },
+      "kul": {
+        "played": 80,
+        "wins": 31,
+        "kinds": {
+          "conquest": 19,
+          "relic": 12
+        },
+        "firstOut": 1
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 9,
+        "kinds": {
+          "relic": 5,
+          "conquest": 4
+        },
+        "firstOut": 0
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 8,
+        "kinds": {
+          "relic": 8
+        },
+        "firstOut": 27
+      }
+    },
+    "byStrategy": {
+      "standart": {
+        "played": 320,
+        "wins": 79,
+        "kinds": {
+          "conquest": 31,
+          "relic": 48
+        },
+        "firstOut": 34
+      }
+    }
+  }
+}

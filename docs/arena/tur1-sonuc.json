@@ -1,0 +1,293 @@
+{
+  "strategies": {
+    "sancak": {
+      "author": "haiku-1",
+      "personality": "trader",
+      "policy": {
+        "villagers": 26,
+        "ageUpVillagers": 12,
+        "armyPeace": 6,
+        "armyWar": 34,
+        "mix": {
+          "infantry": 2,
+          "archer": 1,
+          "cavalry": 2
+        },
+        "relicArmy": 12,
+        "pacts": "always"
+      },
+      "notes": "Boom on farms, accept every pact for caravan crystal, take the relic with about 12 soldiers."
+    },
+    "kul": {
+      "author": "haiku-2",
+      "personality": "expander",
+      "policy": {
+        "villagers": 24,
+        "ageUpVillagers": 12,
+        "armyPeace": 8,
+        "armyWar": 32,
+        "mix": {
+          "infantry": 3,
+          "archer": 1,
+          "cavalry": 1
+        },
+        "attackArmy": 12,
+        "attackEdge": 1.25,
+        "relicArmy": 14,
+        "hunt": true,
+        "target": "weakest"
+      },
+      "notes": "Hunt camps in peace for loot, infantry-heavy army, march on the weakest neighbour with a clear edge."
+    },
+    "yaprak": {
+      "author": "haiku-3",
+      "personality": "expander",
+      "policy": {
+        "villagers": 24,
+        "ageUpVillagers": 14,
+        "armyPeace": 8,
+        "armyWar": 32,
+        "mix": {
+          "infantry": 1,
+          "archer": 2,
+          "cavalry": 1
+        },
+        "attackArmy": 14,
+        "attackEdge": 1.4,
+        "relicArmy": 14,
+        "target": "weakest"
+      },
+      "notes": "Boom to Kale Çağı, mass archers behind an infantry screen, attack only with a 1.4x edge."
+    },
+    "tasocak": {
+      "author": "haiku-4",
+      "personality": "trader",
+      "policy": {
+        "villagers": 22,
+        "mix": {
+          "infantry": 3,
+          "archer": 2,
+          "cavalry": 0
+        },
+        "counter": false,
+        "attackArmy": 12,
+        "attackEdge": 1.5,
+        "relicArmy": 18
+      },
+      "notes": "Turtle on strong buildings, infantry and archers, no cavalry, hold the relic with 18."
+    }
+  },
+  "own": {
+    "title": "Kendi stratejisiyle",
+    "games": 80,
+    "undecided": 1,
+    "minutes": 2287.3333333333335,
+    "byRace": {
+      "sancak": {
+        "played": 80,
+        "wins": 51,
+        "kinds": {
+          "relic": 51
+        },
+        "firstOut": 1
+      },
+      "kul": {
+        "played": 80,
+        "wins": 4,
+        "kinds": {
+          "relic": 2,
+          "conquest": 2
+        },
+        "firstOut": 3
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 14,
+        "kinds": {
+          "conquest": 4,
+          "relic": 10
+        },
+        "firstOut": 1
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 10,
+        "kinds": {
+          "relic": 10
+        },
+        "firstOut": 46
+      }
+    },
+    "byStrategy": {
+      "sancak": {
+        "played": 80,
+        "wins": 51,
+        "kinds": {
+          "relic": 51
+        },
+        "firstOut": 1
+      },
+      "kul": {
+        "played": 80,
+        "wins": 4,
+        "kinds": {
+          "relic": 2,
+          "conquest": 2
+        },
+        "firstOut": 3
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 14,
+        "kinds": {
+          "conquest": 4,
+          "relic": 10
+        },
+        "firstOut": 1
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 10,
+        "kinds": {
+          "relic": 10
+        },
+        "firstOut": 46
+      }
+    }
+  },
+  "swapped": {
+    "title": "Stratejiler halklar arasında döndürülerek",
+    "games": 80,
+    "undecided": 1,
+    "minutes": 2458.0700000000006,
+    "byRace": {
+      "sancak": {
+        "played": 80,
+        "wins": 23,
+        "kinds": {
+          "relic": 18,
+          "conquest": 5
+        },
+        "firstOut": 8
+      },
+      "kul": {
+        "played": 80,
+        "wins": 25,
+        "kinds": {
+          "relic": 17,
+          "conquest": 8
+        },
+        "firstOut": 6
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 12,
+        "kinds": {
+          "relic": 8,
+          "conquest": 4
+        },
+        "firstOut": 14
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 19,
+        "kinds": {
+          "relic": 16,
+          "conquest": 3
+        },
+        "firstOut": 21
+      }
+    },
+    "byStrategy": {
+      "sancak": {
+        "played": 80,
+        "wins": 26,
+        "kinds": {
+          "relic": 26
+        },
+        "firstOut": 10
+      },
+      "kul": {
+        "played": 80,
+        "wins": 4,
+        "kinds": {
+          "conquest": 2,
+          "relic": 2
+        },
+        "firstOut": 11
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 30,
+        "kinds": {
+          "relic": 12,
+          "conquest": 18
+        },
+        "firstOut": 5
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 19,
+        "kinds": {
+          "relic": 19
+        },
+        "firstOut": 23
+      }
+    }
+  },
+  "standard": {
+    "title": "Hepsi aynı yerleşik yapay zekâyla",
+    "games": 80,
+    "undecided": 2,
+    "minutes": 2753.6400000000003,
+    "byRace": {
+      "sancak": {
+        "played": 80,
+        "wins": 31,
+        "kinds": {
+          "relic": 24,
+          "conquest": 7
+        },
+        "firstOut": 9
+      },
+      "kul": {
+        "played": 80,
+        "wins": 24,
+        "kinds": {
+          "conquest": 14,
+          "relic": 10
+        },
+        "firstOut": 3
+      },
+      "yaprak": {
+        "played": 80,
+        "wins": 10,
+        "kinds": {
+          "conquest": 6,
+          "relic": 4
+        },
+        "firstOut": 0
+      },
+      "tasocak": {
+        "played": 80,
+        "wins": 13,
+        "kinds": {
+          "relic": 9,
+          "conquest": 4
+        },
+        "firstOut": 21
+      }
+    },
+    "byStrategy": {
+      "standart": {
+        "played": 320,
+        "wins": 78,
+        "kinds": {
+          "conquest": 31,
+          "relic": 47
+        },
+        "firstOut": 33
+      }
+    }
+  }
+}

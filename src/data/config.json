@@ -166,7 +166,7 @@
     "giftAmount": 100,
     "relicRelation": 10,
     "offerSeconds": 45,
-    "caravanPerMinute": 12
+    "caravanPerMinute": 6
   },
   "ai": {
     "thinkSeconds": 2,

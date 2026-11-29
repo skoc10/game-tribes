@@ -1,0 +1,6 @@
+{
+  "sancak": {"author": "haiku-1", "personality": "trader", "policy": {"villagers": 26, "ageUpVillagers": 12, "armyPeace": 6, "armyWar": 36, "mix": {"infantry": 2, "archer": 1, "cavalry": 2}, "relicArmy": 10, "pacts": "always"}, "notes": "Kept the trader plan; relic sooner (10), bigger war army."},
+  "kul": {"author": "haiku-2", "personality": "trader", "policy": {"villagers": 26, "ageUpVillagers": 12, "armyPeace": 10, "armyWar": 34, "mix": {"infantry": 2, "archer": 1, "cavalry": 2}, "counter": true, "relicArmy": 12, "pacts": "always", "hunt": true, "research": true}, "notes": "Switched from expander to trader: relic wins dominate, expansion won 5%."},
+  "yaprak": {"author": "haiku-3", "personality": "expander", "policy": {"villagers": 26, "ageUpVillagers": 12, "armyPeace": 8, "armyWar": 32, "mix": {"infantry": 1, "archer": 3, "cavalry": 1}, "attackArmy": 14, "attackEdge": 1.4, "relicArmy": 14, "target": "weakest"}, "notes": "Kept expander; more villagers, earlier age, more archers."},
+  "tasocak": {"author": "haiku-4", "personality": "trader", "policy": {"villagers": 24, "armyPeace": 8, "armyWar": 36, "mix": {"infantry": 3, "archer": 2, "cavalry": 1}, "counter": true, "pacts": "always", "relicArmy": 16, "attackArmy": 12, "attackEdge": 1.5}, "notes": "Pacts always to stop being eliminated first; bigger army, counter on."}
+}

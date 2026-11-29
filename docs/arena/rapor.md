@@ -93,20 +93,43 @@ Bu bir sayı ayarıyla düzelmez; paktın bir bedeli ya da sınırı olmalı. Bu
 
 ## Sonradan: iki sorunu düzeltme denemesi
 
-Bu rapordan sonra bulgu 1 ve 3 için iki yapay zekâ değişikliği denendi ve `scripts/lineup.ts` ile ölçüldü (100'er maç, tohum 32000). **İkisi de ölçülebilir bir iyileşme vermedi ve geri alındı:**
+Bu rapordan sonra bulgu 1 ve 3 için değişiklikler denendi ve `scripts/lineup.ts` ile ölçüldü. Bütün sayılar tohum 32000'den başlayan 100'er maçtır; aralıklar yaklaşık ±10 puandır, yani tek haneli farklar gürültü içinde sayılmalıdır.
 
-| Değişiklik | Beklenen | Ölçülen |
-|---|---|---|
-| Komşuları kendi aralarında pakt yapmışken paktsız kalan Yayılmacı pakt arasın (gerekirse hediyeyle) | İki Tüccar'ın arasındaki Yayılmacı toparlansın | İki Tüccar'lı dizilişte Külboyları %5 → %4; dört oyunculuda %23 → %13 (daha kötü) |
-| Yerleşik yapay zekâ Yaprakdiller'le okçu ağırlıklı ordu kursun (1:2:1) | Yaprakdiller toparlansın | Üç oyunculuda %17 → %21, dört oyunculuda %2 → %5; ikisi de gürültü içinde |
+### Neden bulundu
 
-Bulgu 1'in nedeni ise ayrıştırıldı. Taşocaklılar'ın hız cezasını ya da Sancaklılar'ın çiftlik bonusunu kaldırmak iki Tüccar'lı dizilişi değiştirmedi (Sancaklılar %58–65, 100'er maç). Askeri İttifak eklendikten sonra o dizilişte asıl olan şuydu: iki Tüccar yapay zekâ hemen müttefik oluyor, birlikte Harabe'ye yürüyor ve maç 14. dakikada ortak zaferle bitiyordu (100 maçın 99'u); betik yalnızca Harabe sahibini kazanan saydığı için bu tek halkın üstünlüğü gibi görünüyordu.
+Taşocaklılar'ın hız cezasını ya da Sancaklılar'ın çiftlik bonusunu kaldırmak iki Tüccar'lı dizilişi değiştirmedi (Sancaklılar %58–65; tohum 31000, ittifak eklendikten sonraki `main`). Askeri İttifak eklendikten sonra o dizilişte olan şuydu: iki Tüccar yapay zekâ hemen müttefik oluyor, birlikte Harabe'ye yürüyor ve maç ortak zaferle bitiyordu. Eski ölçüm betiği yalnızca Harabe sahibini kazanan saydığı için bu tek halkın üstünlüğü gibi görünüyordu. (Bu raporun yukarıdaki sayıları ittifaktan öncesine aittir; orada üstünlük pakt yapan iki Tüccar'ın Harabe yarışından geliyordu.)
 
-Bunun için kalıcı bir değişiklik yapıldı: **iki yapay zekâ arasında ittifak yalnızca ikisinden biri üçüncü bir halkla savaştaysa kurulur.** Etkisi sınırlı: ortak zafer 99'dan 71'e indi, maç 14'ten 18 dakikaya uzadı, Yayılmacı Külboyları %2'den %5'e çıktı (önceki ve sonraki ölçüm farklı tohumlarda). Yayılmacı Tüccar'lardan birine saldırdığı an ittifak kuruluyor ve ikiye karşı bir kalıyor. İki Tüccar'ın olduğu diziliş oyunda kendiliğinden oluşmaz (oyuncunun karşısına her zaman bir Tüccar ve bir Yayılmacı çıkar); oluşan şey, oyuncunun Tüccar'la müttefik olup Yayılmacı'yı ikiye karşı bir bırakmasıdır.
+### Kalan değişiklik
 
-Tek Tüccar'lı üç oyunculu diziliş (Sancaklılar T, Külboyları Y, Yaprakdiller Y) ittifakla birlikte: %47 / %36 / %17, ortak zafer yok. Dört oyunculu düzen son haliyle (iki deneme de geri alınmış) ayrıca ölçülmedi.
+**İki yapay zekâ arasında ittifak yalnızca ikisinden biri üçüncü bir halkla savaştaysa kurulur.** Oyuncunun teklifini Tüccar barışta da kabul eder. Aynı tohumlarda, değişiklikten önce (`main`) ve sonra (son hali):
 
-Açık kalanlar: iki Tüccar arasında kalan Yayılmacı (%5); Yaprakdiller yerleşik yapay zekâsı dört oyunculu düzende (%2–10); Taşocaklılar'ın erken elenmesi.
+| Diziliş | Kod | Sancaklılar | Külboyları | Üçüncü | Ortak zafer | Süre |
+|---|---|---|---|---|---|---|
+| Sancaklılar T, Külboyları Y, Taşocaklılar T | önce | %98 | %2 | %97 | 97/100 | 14 dk |
+| | sonra | %89 | %5 | %77 | 71/100 | 18 dk |
+| Sancaklılar T, Külboyları Y, Yaprakdiller Y | önce | %39 | %36 | %25 | 0 | 23 dk |
+| | sonra | %39 | %36 | %25 | 0 | 23 dk |
+
+(Ortak zafer iki müttefike de yazıldığı için paylar %100'ü aşar.) Değişiklik ortak zaferi azalttı ve maçı uzattı, ama sorunu çözmedi: Yayılmacı Tüccar'lardan birine saldırdığı an ittifak kuruluyor ve ikiye karşı bir kalıyor; Külboyları'ndaki %2 → %5 gürültü içinde. Tek Tüccar'lı dizilişte hiçbir şey değişmiyor, çünkü orada yapay zekâlar arasında ittifak zaten kurulmuyor.
+
+İki Tüccar'ın olduğu diziliş oyunda kendiliğinden oluşmaz: oyuncunun karşısına her zaman bir Tüccar ve bir Yayılmacı çıkar. Oluşabilecek olan, oyuncunun Tüccar'la müttefik olup Yayılmacı'yı ikiye karşı bir bırakmasıdır.
+
+### Denenip bırakılan iki değişiklik
+
+İkisi de yukarıdaki kalan değişiklikle birlikte ölçüldü, ölçülebilir bir iyileşme göstermedi ve koda alınmadı:
+
+| Değişiklik | Diziliş | Onsuz | Onunla |
+|---|---|---|---|
+| Komşuları kendi aralarında pakt yapmışken paktsız kalan Yayılmacı pakt arasın (gerekirse hediyeyle) | iki Tüccar'lı üç oyunculu, Külboyları | %5 | %4 |
+| | dört oyunculu, Külboyları | %23 | %13 (aralıklar örtüşüyor) |
+| Yerleşik yapay zekâ Yaprakdiller'le okçu ağırlıklı ordu kursun (1:2:1) | tek Tüccar'lı üç oyunculu, Yaprakdiller | %17 | %21 |
+| | dört oyunculu, Yaprakdiller | %2 | %5 |
+
+Dört oyunculu satırlardaki "onsuz" ölçümlerinde öteki deneme değişikliği açıktı; dört oyunculu düzen iki deneme de kapalıyken ölçülmedi.
+
+### Açık kalanlar
+
+İki Tüccar arasında kalan Yayılmacı; dört oyunculu düzende Yaprakdiller yerleşik yapay zekâsı (bu belgedeki ölçümlerde %1–11); Taşocaklılar'ın erken elenmesi.
 
 ## Yazarların kendi hükümleri
 

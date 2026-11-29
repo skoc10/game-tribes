@@ -12,15 +12,19 @@ import type { RaceId } from '../src/sim/types';
 const [linesArg, matchesArg, seedArg, overridesArg] = process.argv.slice(2);
 if (!linesArg) { console.error('usage: lineup.ts "<tribe/p tribe/p ...>[; ...]" [matches] [seedBase] [overrides]'); process.exit(1); }
 const matches = matchesArg === undefined ? 120 : Number(matchesArg), seedBase = seedArg === undefined ? 30000 : Number(seedArg);
-if (!Number.isInteger(matches) || matches < 1 || !Number.isInteger(seedBase)) throw new Error('matches and seedBase must be whole numbers');
+// Line-ups take seed blocks of 1000, so more matches than that would make them share seeds.
+if (!Number.isInteger(matches) || matches < 1 || matches > 1000 || seedArg === '' || !Number.isInteger(seedBase)) throw new Error('matches (1–1000) and seedBase must be whole numbers');
 
 for (const [key, value] of Object.entries(JSON.parse(overridesArg || '{}') as Record<string, unknown>)) {
   const path = key.split('.');
   if (path[0] !== 'RACES' && path[0] !== 'CFG') throw new Error(`Override "${key}" must start with RACES. or CFG.`);
   let node = (path[0] === 'RACES' ? RACES : CFG) as unknown as Record<string, unknown>;
-  for (const part of path.slice(1, -1)) node = node?.[part] as Record<string, unknown>;
+  for (const part of path.slice(1, -1)) node = (node && typeof node === 'object' ? node[part] : undefined) as Record<string, unknown>;
   const leaf = path[path.length - 1];
-  if (!node || !(leaf in node) || typeof node[leaf] !== typeof value) throw new Error(`Override "${key}" does not match an existing value of that type`);
+  // Only single numbers and switches: replacing a whole object would not reach code that already holds the old one.
+  const plain = typeof value === 'number' || typeof value === 'boolean';
+  if (!node || typeof node !== 'object' || !Object.hasOwn(node, leaf) || !plain || typeof node[leaf] !== typeof value)
+    throw new Error(`Override "${key}" must name an existing number or true/false value and give one of the same kind`);
   node[leaf] = value;
 }
 
@@ -46,7 +50,7 @@ if (overridesArg) console.log(`Deneme ayarı: ${overridesArg}`);
 linesArg.split(';').map((l) => l.trim()).filter(Boolean).forEach((text, li) => {
   const line: Seat[] = text.split(/\s+/).map((part) => {
     const [race, p] = part.split('/');
-    if (!(race in RACES) || (p !== 't' && p !== 'e')) throw new Error(`bad seat "${part}": use tribe/t or tribe/e`);
+    if (!Object.hasOwn(RACES, race) || (p !== 't' && p !== 'e')) throw new Error(`bad seat "${part}": use tribe/t or tribe/e`);
     return { race: race as RaceId, personality: p === 't' ? 'trader' : 'expander' };
   });
   const wins = line.map(() => 0), first = line.map(() => 0);

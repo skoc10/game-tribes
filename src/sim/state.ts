@@ -128,7 +128,7 @@ export function createGame(opts: GameOptions): Game {
     camps: [], fog: [], fogVersion: 0, war: [],
     peaceEnd: opts.peaceSeconds ?? CFG.difficulty[opts.difficulty ?? 'komutan'].peaceSeconds,
     relic: { x: size / 2, y: size / 2, owner: -1, captor: -1, progress: 0, held: 0, counting: false },
-    winner: -1, winKind: '',
+    winner: -1, winKind: '', coWinner: -1,
     diplo: undefined as unknown as Game['diplo'], ai: [], fallen: [],
   };
   const n = opts.players.length;
@@ -183,7 +183,7 @@ export function createGame(opts: GameOptions): Game {
   // Seeded variation so that no two matches play out identically.
   s.ai = s.players.map(() => ({
     nextThink: rand(s) * CFG.ai.thinkSeconds, nextStrategy: rand(s) * CFG.ai.strategySeconds,
-    enemy: -1, goal: 'none', lastVillager: -999, lastBuild: -999, nerve: 0.8 + rand(s) * 0.4, lastOffer: s.players.map(() => -999), blocker: -1,
+    enemy: -1, goal: 'none', lastVillager: -999, lastBuild: -999, lastAid: -999, nerve: 0.8 + rand(s) * 0.4, lastOffer: s.players.map(() => -999), blocker: -1,
   }));
   updateFog(s);
   return s;

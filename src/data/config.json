@@ -166,7 +166,16 @@
     "giftAmount": 100,
     "relicRelation": 10,
     "offerSeconds": 45,
-    "caravanPerMinute": 6
+    "caravanPerMinute": 6,
+    "allianceRelation": 40,
+    "allianceTrust": 50,
+    "allianceSeconds": 600,
+    "betrayalAllyTrust": 40,
+    "callSeconds": 120,
+    "callRelation": 20,
+    "callTrust": 5,
+    "aidShare": 0.5,
+    "aidNoticeSeconds": 90
   },
   "ai": {
     "thinkSeconds": 2,

@@ -1,12 +1,12 @@
 import { clsOf, isFighter } from './combat';
 import { agePrereqCount, issue } from './commands';
 import { BUILDINGS, CFG, TECHS, canAfford, techCost, unitCost } from './data';
-import { aiAccepts, coalitionAgainst, endPact, openHostilities, pactAllowed, pactOf, power, proposePact } from './diplomacy';
+import { aiAccepts, allianceAllowed, allyOf, coalitionAgainst, endPact, openHostilities, pactAllowed, pactOf, power, proposeAlliance, proposePact } from './diplomacy';
 import { isVisible } from './fog';
 import { walkable } from './path';
 import { inPeace } from './relations';
 import { relicCountdown } from './rules';
-import { canPlace, nearestNode, popCap, popUsed } from './state';
+import { canPlace, log, nearestNode, popCap, popUsed } from './state';
 import { T_BUSH, T_CRYSTAL, T_TREE, type Building, type Game, type Policy, type ResourceKind, type Unit } from './types';
 
 const A = CFG.ai;
@@ -230,6 +230,31 @@ function marchTogether(v: View, x: number, y: number, first: number, reach: numb
   if (home.length) issue(s, me, { type: 'move', units: home, x: rallyX, y: rallyY });
 }
 
+/**
+ * An ally under attack gets part of the army: the share nearest to hand marches to the ally's base
+ * and fights whoever is raiding it, while the rest carry on. The ally is told that help is coming.
+ */
+function aidAlly(v: View): void {
+  const { s, me } = v, st = s.ai[me], ally = allyOf(s, me);
+  if (ally < 0) return;
+  // Where the ally lives now, which is not always where it started.
+  const tc = s.buildings.find((b) => b.owner === ally && b.type === 'towncenter');
+  const home = tc ? { x: tc.tx + 1, y: tc.ty + 1 } : s.bases[ally];
+  const raider = s.units.find((u) => u.owner >= 0 && u.owner !== me && u.owner !== ally && s.war[me][u.owner] && !pactOf(s, me, u.owner)
+    && isFighter(u) && dist(u.x, u.y, home.x + 0.5, home.y + 0.5) < A.defendRadius);
+  if (!raider) return;
+  // Soldiers with nothing to do go first, so a guard or a siege is not pulled apart before it has to be.
+  const share = v.army.slice().sort((a, b) => Number(!free(a)) - Number(!free(b)) || a.id - b.id).slice(0, Math.ceil(v.army.length * CFG.diplomacy.aidShare));
+  // Order only those not already on their way or in the fight.
+  const ids = share.filter((u) => dist(u.x, u.y, raider.x, raider.y) > ARRIVED
+    && !(u.order.kind === 'attackMove' && dist(u.order.x, u.order.y, home.x + 0.5, home.y + 0.5) < A.defendRadius + ARRIVED)).map((u) => u.id);
+  if (ids.length) issue(s, me, { type: 'attackMove', units: ids, x: raider.x, y: raider.y });
+  if (ids.length && s.time - st.lastAid >= CFG.diplomacy.aidNoticeSeconds) {
+    st.lastAid = s.time;
+    log(s, ally, 'ally', `Müttefikin ${s.players[me].name} yardıma ${ids.length} asker gönderiyor!`, raider.x, raider.y);
+  }
+}
+
 function command(v: View): void {
   const { s, me, base } = v, st = s.ai[me];
   const scout = s.units.find((u) => u.owner === me && u.type === 'scout');
@@ -239,6 +264,7 @@ function command(v: View): void {
   const raider = s.units.find((u) => u.owner >= 0 && u.owner !== me && s.war[me][u.owner] && isFighter(u)
     && dist(u.x, u.y, base.x + 0.5, base.y + 0.5) < A.defendRadius && isVisible(s, me, u.x, u.y));
   if (raider) return sendArmy(v, raider.x, raider.y, false);
+  aidAlly(v);
 
   // War is only ever declared in strategy(); marching orders follow it.
   if (st.goal === 'attack' && st.enemy >= 0 && s.players[st.enemy].alive && s.war[me][st.enemy] && !pactOf(s, me, st.enemy)) {
@@ -310,7 +336,9 @@ function breakStandOff(v: View): void {
   const near = (u: Unit) => isFighter(u) && dist(u.x, u.y, s.relic.x, s.relic.y) <= CFG.relic.radius;
   if (!v.army.some(near)) return;
   const count = new Map<number, number>();
-  for (const u of s.units) if (u.owner >= 0 && u.owner !== me && near(u)) count.set(u.owner, (count.get(u.owner) ?? 0) + 1);
+  // An ally on the relic is sharing it, not blocking it.
+  const ally = allyOf(s, me);
+  for (const u of s.units) if (u.owner >= 0 && u.owner !== me && u.owner !== ally && near(u)) count.set(u.owner, (count.get(u.owner) ?? 0) + 1);
   // Ties go to the lower player id so the choice does not depend on unit order.
   const rival = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
   if (!rival || rival[1] < 2) return;
@@ -331,6 +359,13 @@ function strategy(v: View): void {
 
   const pacts = pol(s, me).pacts;
   if (pacts !== 'never' && (p.personality === 'trader' || pacts === 'always')) for (const o of rivals) offer(s, me, o.id);
+  // A trader ties itself to its best friend among its pact partners when the rules allow it.
+  if (pacts !== 'never' && (p.personality === 'trader' || pacts === 'always') && allyOf(s, me) < 0) {
+    // Not to whoever holds the relic, and not again for a while after an offer.
+    const friend = rivals.filter((o) => o.id !== s.relic.owner && allianceAllowed(s, me, o.id).ok && s.time - st.lastOffer[o.id] >= 180)
+      .sort((a, b) => s.diplo.relation[me][b.id] - s.diplo.relation[me][a.id] || a.id - b.id)[0];
+    if (friend) { st.lastOffer[friend.id] = s.time; proposeAlliance(s, me, friend.id); }
+  }
   if (inPeace(s)) return;
 
   // Everyone turns on a proven traitor, and on whoever is about to win with the relic.
@@ -341,7 +376,9 @@ function strategy(v: View): void {
     if (declare(s, me, traitor.id) && v.soldiers.length >= A.retreatArmy + 2) st.goal = 'attack';
     return;
   }
-  if (holder >= 0 && holder !== me && relicCountdown(s) < A.relicAlarm) {
+  const ally = allyOf(s, me);
+  // An ally holding the relic is a shared victory in the making, not a threat.
+  if (holder >= 0 && holder !== me && holder !== ally && relicCountdown(s) < A.relicAlarm) {
     st.enemy = holder;
     declare(s, me, holder);
     st.goal = 'relic';
@@ -365,7 +402,8 @@ function strategy(v: View): void {
   // The expander marches on the weakest neighbour once its army is ready, and sues for peace when losing.
   const strength = (id: number) => power(s, id) + s.buildings.filter((b) => b.owner === id).length * 50;
   const pick = pol(s, me).target === 'strongest' ? -1 : 1;
-  if (st.enemy < 0) st.enemy = rivals.slice().sort((a, b) => pick * (strength(a.id) - strength(b.id)) || a.id - b.id)[0]?.id ?? -1;
+  if (st.enemy === ally) st.enemy = -1;
+  if (st.enemy < 0) st.enemy = rivals.filter((o) => o.id !== ally).sort((a, b) => pick * (strength(a.id) - strength(b.id)) || a.id - b.id)[0]?.id ?? -1;
   if (st.enemy < 0) return;
   if (s.war[me][st.enemy] && power(s, me) < power(s, st.enemy) * 0.6) { if (pacts !== 'never') offer(s, me, st.enemy); st.goal = 'none'; return; }
   // Marching on a base favours the defender, so attack only with a clear edge; otherwise go for the relic.

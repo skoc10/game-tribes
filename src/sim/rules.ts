@@ -1,6 +1,6 @@
 import { isFighter } from './combat';
 import { CFG, DT, TECHS } from './data';
-import { addRelation, stepDiplomacy } from './diplomacy';
+import { addRelation, stepDiplomacy, allied, allyOf } from './diplomacy';
 import { inPeace } from './relations';
 import { log, removeBuilding } from './state';
 import type { Game } from './types';
@@ -44,7 +44,16 @@ function stepRelic(s: Game): void {
     if (u.owner < 0 || !isFighter(u)) continue;
     if ((u.x - r.x) ** 2 + (u.y - r.y) ** 2 <= CFG.relic.radius ** 2) present.add(u.owner);
   }
-  const sole = present.size === 1 ? [...present][0] : -1;
+  let sole = present.size === 1 ? [...present][0] : -1;
+  // Allies do not stand in each other's way: two allies alone on the relic count as one side,
+  // its owner if one of them owns it, otherwise the lower seat.
+  if (present.size === 2) {
+    const [a, b] = [...present].sort((x, y) => x - y);
+    // Whoever was already taking it keeps doing so, so an arriving ally does not restart the capture.
+    if (allied(s, a, b)) sole = r.owner === a || r.owner === b ? r.owner : r.captor === b ? b : a;
+  }
+  // An ally standing alone on the owner's relic is guarding it, not taking it.
+  if (sole >= 0 && r.owner >= 0 && allied(s, sole, r.owner)) sole = r.owner;
   if (sole >= 0 && sole !== r.owner) {
     if (r.captor !== sole) { r.captor = sole; r.progress = 0; }
     r.progress += DT;
@@ -60,9 +69,11 @@ function stepRelic(s: Game): void {
     s.players[r.owner].res.crystal += (CFG.relic.crystalPerMinute / 60) * DT;
     // The hold only counts while the owner stands guard and no enemy soldier is on the relic
     // (with guardRelic off, owning it is enough). Holding it pins an army there.
-    r.counting = !CFG.relic.guardRelic || (present.has(r.owner) && ![...present].some((p) => p !== r.owner && s.war[p][r.owner]));
+    // An ally's soldiers can stand the guard too.
+    const guarded = present.has(r.owner) || [...present].some((p) => allied(s, p, r.owner));
+    r.counting = !CFG.relic.guardRelic || (guarded && ![...present].some((p) => p !== r.owner && s.war[p][r.owner]));
     if (r.counting) r.held += DT;
-    if (r.held >= CFG.relic.holdToWin) { s.winner = r.owner; s.winKind = 'relic'; }
+    if (r.held >= CFG.relic.holdToWin) { s.winner = r.owner; s.winKind = 'relic'; s.coWinner = allyOf(s, r.owner); }
   }
 }
 
@@ -90,6 +101,10 @@ function stepElimination(s: Game): void {
   }
   const alive = s.players.filter((p) => p.alive);
   if (alive.length === 1 && s.players.length > 1 && s.winner < 0) { s.winner = alive[0].id; s.winKind = 'conquest'; }
+  // Ortak Zafer: when the only two left are allies, the match is over and both have won.
+  if (alive.length === 2 && s.players.length > 2 && s.winner < 0 && allied(s, alive[0].id, alive[1].id)) {
+    s.winner = alive[0].id; s.coWinner = alive[1].id; s.winKind = 'conquest';
+  }
 }
 
 export function stepRules(s: Game): void {

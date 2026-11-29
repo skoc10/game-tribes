@@ -112,6 +112,8 @@ export interface Game {
   /** Winning player once the match is decided, -1 before that. */
   winner: number;
   winKind: '' | 'conquest' | 'relic';
+  /** The winner's ally, who wins with them; -1 if the victory is not shared. */
+  coWinner: number;
   diplo: Diplo;
   ai: AIState[];
   /** Units brought to zero this tick; they are removed once every unit has acted. */
@@ -124,6 +126,8 @@ export interface Pact {
   endsAt: number;
   /** Player who gave notice, -1 if none. */
   endedBy: number;
+  /** A Askeri İttifak on top of the pact: the two defend each other and win together. */
+  allied: boolean;
 }
 
 export interface Diplo {
@@ -139,7 +143,9 @@ export interface Diplo {
   giftWindow: { start: number; relation: number }[][];
   giftTrustAt: number[];
   /** Pact offers waiting for a human answer. */
-  offers: { from: number; to: number; expires: number }[];
+  offers: { from: number; to: number; expires: number; alliance?: boolean }[];
+  /** Calls to arms a human ally has yet to answer: join the war against the attacker before it is due. */
+  calls: { ally: number; victim: number; attacker: number; due: number }[];
 }
 
 export interface AIState {
@@ -149,7 +155,7 @@ export interface AIState {
   goal: 'none' | 'attack' | 'relic';
   /** Per-match temperament, 0.8..1.2: scales how large an army this AI wants before it moves. */
   nerve: number;
-  lastVillager: number; lastBuild: number; lastOffer: number[];
+  lastVillager: number; lastBuild: number; lastAid: number; lastOffer: number[];
   /** Player seen blocking the relic at the previous strategy tick, -1 if none. */
   blocker: number;
 }

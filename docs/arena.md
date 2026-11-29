@@ -3,7 +3,7 @@
 Dört halkın aynı maçta, her biri **farklı bir yazarın stratejisiyle** oynadığı ekransız deneme düzeni. Amaç, tek bir yerleşik yapay zekânın alışkanlıklarına bağlı kalmadan dengeye bakmaktır: bir halk yalnızca yerleşik yapay zekâ onu iyi oynadığı için mi kazanıyor, yoksa kim oynarsa oynasın mı?
 
 ```bash
-npx tsx scripts/arena.ts stratejiler.json [maç=60] [tohum=20000] [çıktı.json]
+npx tsx scripts/arena.ts stratejiler.json [maç=96] [tohum=20000] [çıktı.json]
 ```
 
 ## Strateji dosyası
@@ -36,15 +36,16 @@ Her halk için bir kayıt: kişilik ve yerleşik yapay zekânın alışkanlıkla
 
 Betik sınır dışı değerleri sınıra çeker, tanımadığı alanları atar.
 
-## Üç dizi
+## Dört dizi
 
 Bir halkın kazanma payı tek başına "halk güçlü" ile "iyi oynanmış" arasındaki farkı göstermez. Bu yüzden:
 
 1. **Kendi stratejisiyle:** her halk kendi yazarının stratejisiyle.
-2. **Döndürülerek:** her strateji her halkı eşit sayıda oynar (Latin karesi). Halk tablosu halkın payını, strateji tablosu stratejinin payını verir.
-3. **Yerleşik yapay zekâyla:** dört halk da aynı yerleşik yapay zekâyla; yarısı Tüccar, yarısı Yayılmacı. Yalnızca halkların farkı.
+2. **Rastgele dağıtılarak:** her maçta dört strateji dört halka rastgele dağıtılır. Halk tablosu halkın payını, strateji tablosu stratejinin payını verir.
+3. **Yerleşik yapay zekâ, rastgele kişilik:** her halka her maçta rastgele Tüccar ya da Yayılmacı. Yalnızca halkların farkı.
+4. **Yerleşik yapay zekâ, oyundaki kişilikler:** Sancaklılar ve Taşocaklılar Tüccar, Külboyları ve Yaprakdiller Yayılmacı.
 
-Koltuk sırası ve başlangıç köşesi her maçta döner. Dört oyunculu bir maçta beklenen pay %25'tir.
+Kimin kimin yanında oturduğu, liste sırası ve başlangıç köşesi her maçta rastgele çekilir (çekiliş tohumdan türetilir, yani yinelenebilir). Dört oyunculu bir maçta beklenen pay %25'tir.
 
 ## Sınırlar
 

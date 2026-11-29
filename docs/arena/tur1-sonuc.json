@@ -1,4 +1,5 @@
 {
+  "set": "diplomacy.caravanPerMinute=12",
   "strategies": {
     "sancak": {
       "author": "haiku-1",
@@ -79,214 +80,280 @@
   },
   "own": {
     "title": "Kendi stratejisiyle",
-    "games": 80,
-    "undecided": 1,
-    "minutes": 2287.3333333333335,
+    "games": 96,
+    "undecided": 0,
+    "minutes": 3083.594999999999,
     "byRace": {
-      "sancak": {
-        "played": 80,
-        "wins": 51,
+      "tasocak": {
+        "played": 96,
+        "wins": 12,
         "kinds": {
-          "relic": 51
+          "relic": 12
         },
-        "firstOut": 1
+        "firstOut": 43
       },
       "kul": {
-        "played": 80,
-        "wins": 4,
+        "played": 96,
+        "wins": 25,
         "kinds": {
-          "relic": 2,
-          "conquest": 2
+          "conquest": 15,
+          "relic": 10
         },
         "firstOut": 3
       },
       "yaprak": {
-        "played": 80,
-        "wins": 14,
+        "played": 96,
+        "wins": 18,
         "kinds": {
-          "conquest": 4,
-          "relic": 10
+          "conquest": 7,
+          "relic": 11
         },
         "firstOut": 1
       },
-      "tasocak": {
-        "played": 80,
-        "wins": 10,
+      "sancak": {
+        "played": 96,
+        "wins": 41,
         "kinds": {
-          "relic": 10
+          "relic": 41
         },
-        "firstOut": 46
+        "firstOut": 4
       }
     },
     "byStrategy": {
-      "sancak": {
-        "played": 80,
-        "wins": 51,
+      "tasocak": {
+        "played": 96,
+        "wins": 12,
         "kinds": {
-          "relic": 51
+          "relic": 12
         },
-        "firstOut": 1
+        "firstOut": 43
       },
       "kul": {
-        "played": 80,
-        "wins": 4,
+        "played": 96,
+        "wins": 25,
         "kinds": {
-          "relic": 2,
-          "conquest": 2
+          "conquest": 15,
+          "relic": 10
         },
         "firstOut": 3
       },
       "yaprak": {
-        "played": 80,
-        "wins": 14,
+        "played": 96,
+        "wins": 18,
         "kinds": {
-          "conquest": 4,
-          "relic": 10
+          "conquest": 7,
+          "relic": 11
         },
         "firstOut": 1
       },
-      "tasocak": {
-        "played": 80,
-        "wins": 10,
+      "sancak": {
+        "played": 96,
+        "wins": 41,
         "kinds": {
-          "relic": 10
+          "relic": 41
         },
-        "firstOut": 46
+        "firstOut": 4
       }
     }
   },
   "swapped": {
-    "title": "Stratejiler halklar arasında döndürülerek",
-    "games": 80,
-    "undecided": 1,
-    "minutes": 2458.0700000000006,
+    "title": "Stratejiler halklara rastgele dağıtılarak",
+    "games": 96,
+    "undecided": 0,
+    "minutes": 3328.7816666666663,
     "byRace": {
-      "sancak": {
-        "played": 80,
-        "wins": 23,
-        "kinds": {
-          "relic": 18,
-          "conquest": 5
-        },
-        "firstOut": 8
-      },
       "kul": {
-        "played": 80,
-        "wins": 25,
+        "played": 96,
+        "wins": 29,
         "kinds": {
-          "relic": 17,
-          "conquest": 8
+          "conquest": 5,
+          "relic": 24
         },
         "firstOut": 6
       },
       "yaprak": {
-        "played": 80,
-        "wins": 12,
+        "played": 96,
+        "wins": 23,
         "kinds": {
-          "relic": 8,
-          "conquest": 4
-        },
-        "firstOut": 14
-      },
-      "tasocak": {
-        "played": 80,
-        "wins": 19,
-        "kinds": {
-          "relic": 16,
-          "conquest": 3
-        },
-        "firstOut": 21
-      }
-    },
-    "byStrategy": {
-      "sancak": {
-        "played": 80,
-        "wins": 26,
-        "kinds": {
-          "relic": 26
-        },
-        "firstOut": 10
-      },
-      "kul": {
-        "played": 80,
-        "wins": 4,
-        "kinds": {
-          "conquest": 2,
-          "relic": 2
-        },
-        "firstOut": 11
-      },
-      "yaprak": {
-        "played": 80,
-        "wins": 30,
-        "kinds": {
-          "relic": 12,
-          "conquest": 18
+          "relic": 21,
+          "conquest": 2
         },
         "firstOut": 5
       },
       "tasocak": {
-        "played": 80,
+        "played": 96,
         "wins": 19,
         "kinds": {
           "relic": 19
         },
-        "firstOut": 23
+        "firstOut": 12
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 25,
+        "kinds": {
+          "relic": 21,
+          "conquest": 4
+        },
+        "firstOut": 8
+      }
+    },
+    "byStrategy": {
+      "kul": {
+        "played": 96,
+        "wins": 17,
+        "kinds": {
+          "conquest": 4,
+          "relic": 13
+        },
+        "firstOut": 8
+      },
+      "yaprak": {
+        "played": 96,
+        "wins": 25,
+        "kinds": {
+          "relic": 18,
+          "conquest": 7
+        },
+        "firstOut": 7
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 25,
+        "kinds": {
+          "relic": 25
+        },
+        "firstOut": 2
+      },
+      "tasocak": {
+        "played": 96,
+        "wins": 29,
+        "kinds": {
+          "relic": 29
+        },
+        "firstOut": 14
       }
     }
   },
   "standard": {
-    "title": "Hepsi aynı yerleşik yapay zekâyla",
-    "games": 80,
-    "undecided": 2,
-    "minutes": 2753.6400000000003,
+    "title": "Yerleşik yapay zekâ, her halka rastgele kişilik",
+    "games": 96,
+    "undecided": 4,
+    "minutes": 3298.8883333333324,
     "byRace": {
-      "sancak": {
-        "played": 80,
-        "wins": 31,
-        "kinds": {
-          "relic": 24,
-          "conquest": 7
-        },
-        "firstOut": 9
-      },
-      "kul": {
-        "played": 80,
-        "wins": 24,
-        "kinds": {
-          "conquest": 14,
-          "relic": 10
-        },
-        "firstOut": 3
-      },
       "yaprak": {
-        "played": 80,
-        "wins": 10,
+        "played": 96,
+        "wins": 6,
         "kinds": {
-          "conquest": 6,
-          "relic": 4
+          "relic": 6
         },
-        "firstOut": 0
+        "firstOut": 8
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 36,
+        "kinds": {
+          "relic": 25,
+          "conquest": 11
+        },
+        "firstOut": 5
       },
       "tasocak": {
-        "played": 80,
-        "wins": 13,
+        "played": 96,
+        "wins": 15,
         "kinds": {
-          "relic": 9,
-          "conquest": 4
+          "conquest": 3,
+          "relic": 12
         },
-        "firstOut": 21
+        "firstOut": 28
+      },
+      "kul": {
+        "played": 96,
+        "wins": 35,
+        "kinds": {
+          "relic": 27,
+          "conquest": 8
+        },
+        "firstOut": 4
       }
     },
     "byStrategy": {
-      "standart": {
-        "played": 320,
-        "wins": 78,
+      "expander": {
+        "played": 192,
+        "wins": 40,
         "kinds": {
-          "conquest": 31,
-          "relic": 47
+          "relic": 18,
+          "conquest": 22
+        },
+        "firstOut": 19
+      },
+      "trader": {
+        "played": 192,
+        "wins": 52,
+        "kinds": {
+          "relic": 52
+        },
+        "firstOut": 26
+      }
+    }
+  },
+  "shipped": {
+    "title": "Yerleşik yapay zekâ, oyundaki varsayılan kişilikler",
+    "games": 96,
+    "undecided": 1,
+    "minutes": 3447.5550000000017,
+    "byRace": {
+      "tasocak": {
+        "played": 96,
+        "wins": 23,
+        "kinds": {
+          "relic": 23
         },
         "firstOut": 33
+      },
+      "kul": {
+        "played": 96,
+        "wins": 19,
+        "kinds": {
+          "conquest": 10,
+          "relic": 9
+        },
+        "firstOut": 2
+      },
+      "yaprak": {
+        "played": 96,
+        "wins": 1,
+        "kinds": {
+          "relic": 1
+        },
+        "firstOut": 5
+      },
+      "sancak": {
+        "played": 96,
+        "wins": 52,
+        "kinds": {
+          "relic": 52
+        },
+        "firstOut": 5
+      }
+    },
+    "byStrategy": {
+      "trader": {
+        "played": 192,
+        "wins": 75,
+        "kinds": {
+          "relic": 75
+        },
+        "firstOut": 38
+      },
+      "expander": {
+        "played": 192,
+        "wins": 20,
+        "kinds": {
+          "conquest": 10,
+          "relic": 10
+        },
+        "firstOut": 7
       }
     }
   }

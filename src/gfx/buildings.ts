@@ -507,7 +507,6 @@ export function rubbleModel(size: number): THREE.BufferGeometry {
   const had = rubble.get(size);
   if (had) return had;
   const s = new Shape(size * 7), half = size / 2;
-  s.disc(half * 0.95, 0x4a3b2e, { y: 0.02, grain: 0.1 }, 12);
   for (let i = 0; i < size * 16; i++) {
     const a = s.rnd() * 6.283, r = Math.sqrt(s.rnd()) * half * 0.85, k = 0.08 + s.rnd() * 0.16;
     if (i % 3) s.box(k * 1.4, k, k, i % 2 ? 0x8d877b : 0x6e685f, { x: Math.cos(a) * r, y: k * 0.3 + (half - r) * 0.12, z: Math.sin(a) * r, rx: s.rnd() * 2, ry: s.rnd() * 3, grain: 0.16 });

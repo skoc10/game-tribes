@@ -18,7 +18,10 @@ export class Chronicle {
 
   note(t: number, icon: string, tone: Moment['tone'], text: string, once = ''): void {
     if (once) { if (this.seen.has(once)) return; this.seen.add(once); }
-    this.moments.push({ t, icon, tone, text });
+    // A battle is noted when it ends but told from when it began, so it may belong before the last entry.
+    let i = this.moments.length;
+    while (i > 0 && this.moments[i - 1].t > t) i--;
+    this.moments.splice(i, 0, { t, icon, tone, text });
   }
 
   watch(): void {

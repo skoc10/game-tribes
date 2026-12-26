@@ -83,6 +83,8 @@ export class Town {
     const rubble = this.mesh(rubbleModel(e.size));
     rubble.position.set(e.x, e.y, e.z); rubble.rotation.y = hash(id) * 6.28;
     this.group.add(rubble);
+    // Bare, trodden earth under the stones, which follows the ground where a flat plate would cut into it.
+    this.tread(e.x, e.z, 0.95, e.size * 0.5);
     this.ruins.push({ root: e.root, main: e.main, rubble, at: now, y: e.y, dir: hash(id, 2) - 0.5 });
     if (!seen(e.x, e.z)) return;
     for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, r = Math.random() * e.size * 0.55; this.sparks.add({ x: e.x + Math.cos(a) * r, y: e.y + Math.random() * e.model.height, z: e.z + Math.sin(a) * r, vx: Math.cos(a) * 1.3, vz: Math.sin(a) * 1.3, vy: Math.random() * 0.9, life: 1.8 + Math.random(), size: 0.6, grow: 1.8, color: i % 3 ? 0xb9a686 : 0x6d6358, alpha: 0.6, delay: Math.random() * 0.7 }); }

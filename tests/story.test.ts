@@ -30,6 +30,12 @@ function fight(mine: [string, number], theirs: [string, number], before: (s: Gam
   return { s, list: w.list, over };
 }
 
+it('the story of a match is told in order, although a battle is only noted once it is over', () => {
+  const s = newGame(1), c = new Chronicle(s, 0);
+  c.note(10, 'swords', 'bad', 'savaş'); c.note(40, 'flag', 'good', 'harekât'); c.note(25, 'swords', 'good', 'zafer');
+  expect(c.moments.map((m) => m.t)).toEqual([10, 25, 40]);
+});
+
 describe('battle reports', () => {
   it('reports one fight once, names the place, counts the fallen and explains a win by the matchup', () => {
     const { s, over } = fight(['cavalry', 8], ['archer', 8]);

@@ -1,6 +1,7 @@
 import { BUILDINGS, CFG, KINDS, RACES, UNITS, techCost, unitCost } from './data';
 import { goTo, type Travel } from './move';
 import { hostile, inPeace } from './relations';
+import { dealtBy, takenBy } from './tactics';
 import { buildingById, log, removeBuilding, unitById } from './state';
 import type { Building, Cost, Game, Unit } from './types';
 
@@ -63,6 +64,7 @@ function grantXp(s: Game, player: number, x: number, y: number, xp: number): voi
 
 export function killUnit(s: Game, victim: Unit, killer: number): void {
   s.units = s.units.filter((u) => u !== victim);
+  s.fx.push({ kind: 'death', id: victim.id, owner: victim.owner, type: victim.type, x: victim.x, y: victim.y });
   const looter = killer >= 0 && RACES[s.players[killer].race].loot;
   if (victim.owner < 0) {
     const camp = s.camps[victim.camp];
@@ -94,6 +96,7 @@ export function destroyBuilding(s: Game, b: Building, killer: number): void {
     for (const k of KINDS) owner.res[k] += cost[k] ?? 0;
   }
   removeBuilding(s, b);
+  s.fx.push({ kind: 'razed', id: b.id, owner: b.owner, type: b.type, tx: b.tx, ty: b.ty });
   log(s, b.owner, 'lost', `${BUILDINGS[b.type].name} yıkıldı.`, b.tx + size / 2, b.ty + size / 2);
   if (killer >= 0 && RACES[s.players[killer].race].loot)
     give(s, killer, BUILDINGS[b.type].cost, CFG.loot.building, b.tx + size / 2, b.ty + size / 2);
@@ -128,7 +131,13 @@ function strike(s: Game, u: Unit, t: Unit): void {
   // Already brought down this tick by someone else: nothing left to hit.
   if (t.hp <= 0 || u.cooldown > 0) return;
   u.cooldown = CFG.combat.cooldown;
-  t.hp -= afterArmor(s, t, damageOf(s, u) * multiplier(clsOf(u), clsOf(t)));
+  const mult = multiplier(clsOf(u), clsOf(t)), ranged = UNITS[u.type].range > 0;
+  const dmg = afterArmor(s, t, damageOf(s, u) * mult * dealtBy(s, u)) * takenBy(t, ranged);
+  t.hp -= dmg;
+  s.fx.push({
+    kind: 'strike', from: u.id, owner: u.owner, cls: clsOf(u), x: u.x, y: u.y, to: t.id, toOwner: t.owner, toCls: clsOf(t),
+    building: false, tx: t.x, ty: t.y, dmg, mult, ranged, kill: t.hp <= 0,
+  });
   // Deaths are settled after every unit has acted, so the order units are processed in gives no first strike.
   if (t.hp <= 0) s.fallen.push({ unit: t, killer: u.owner });
   // A fighter with nothing better to do turns on whoever is hitting it, even from beyond its own aggro range.
@@ -180,7 +189,12 @@ export function engageBuilding(s: Game, u: Unit, b: Building): boolean {
     u.path = null; u.pathKey = '';
     if (u.cooldown <= 0) {
       u.cooldown = CFG.combat.cooldown;
-      b.hp -= damageOf(s, u) * (VS_BUILDING[clsOf(u)] ?? 0.5);
+      const mult = VS_BUILDING[clsOf(u)] ?? 0.5, dmg = damageOf(s, u) * mult * dealtBy(s, u);
+      b.hp -= dmg;
+      s.fx.push({
+        kind: 'strike', from: u.id, owner: u.owner, cls: clsOf(u), x: u.x, y: u.y, to: b.id, toOwner: b.owner, toCls: 'building',
+        building: true, tx: b.tx + size / 2, ty: b.ty + size / 2, dmg, mult, ranged: range > 0, kill: b.hp <= 0,
+      });
       if (b.hp <= 0) destroyBuilding(s, b, u.owner);
     }
     return true;
@@ -216,7 +230,8 @@ export function acquireTargets(s: Game): void {
   if (s.tick % ACQUIRE_EVERY !== 0) return;
   for (const u of s.units) {
     if (u.owner < 0 || u.target || !isFighter(u) || (u.order.kind !== 'idle' && u.order.kind !== 'attackMove')) continue;
-    u.target = nearestHostile(s, u, Math.max(CFG.combat.aggro, rangeOf(s, u) + 0.5))?.id ?? 0;
+    const look = u.stance === 'hold' ? reachOf(s, u) : Math.max(CFG.combat.aggro, rangeOf(s, u) + 0.5);
+    u.target = nearestHostile(s, u, look)?.id ?? 0;
   }
 }
 
@@ -225,6 +240,9 @@ export function autoFight(s: Game, u: Unit): boolean {
   if (u.target) {
     const t = unitById(s, u.target);
     if (!t || !hostile(s, u.owner, t.owner) || (t.px - u.px) ** 2 + (t.py - u.py) ** 2 > CFG.combat.chase ** 2) u.target = 0;
+    // Someone holding the line does not run after an enemy it cannot reach from where it stands.
+    else if (u.stance === 'hold' && (t.px - u.px) ** 2 + (t.py - u.py) ** 2 > reachOf(s, u) ** 2) u.target = 0;
+    else if (u.stance === 'defend' && u.order.kind === 'idle' && (t.px - u.postX) ** 2 + (t.py - u.postY) ** 2 > (CFG.tactics.defendLeash + rangeOf(s, u)) ** 2) u.target = 0;
   }
   const t = u.target ? unitById(s, u.target) : undefined;
   if (!t) return false;

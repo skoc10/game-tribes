@@ -92,8 +92,10 @@ export function addUnit(s: Game, owner: number, type: string, x: number, y: numb
     id: s.nextId++, owner, type, x, y, px: x, py: y, hp: Math.round(UNITS[type].hp * hpMult), hpMult,
     order: { kind: 'idle' }, path: null, pathIdx: 0, pathKey: '',
     cooldown: 0, target: 0, scale: 1, camp: -1,
+    stance: 'attack', form: 'line', inForm: false, postX: x, postY: y, op: 0, pace: 0, surgeUntil: -1,
   };
   s.units.push(u);
+  s.fx.push({ kind: 'spawn', id: u.id, owner, type, x, y });
   return u;
 }
 
@@ -129,7 +131,7 @@ export function createGame(opts: GameOptions): Game {
     peaceEnd: opts.peaceSeconds ?? CFG.difficulty[opts.difficulty ?? 'komutan'].peaceSeconds,
     relic: { x: size / 2, y: size / 2, owner: -1, captor: -1, progress: 0, held: 0, counting: false },
     winner: -1, winKind: '', coWinner: -1,
-    diplo: undefined as unknown as Game['diplo'], ai: [], fallen: [],
+    diplo: undefined as unknown as Game['diplo'], ai: [], fallen: [], fx: [], ops: [],
   };
   const n = opts.players.length;
   const cx = size / 2, cy = size / 2, R = size * 0.31;

@@ -3,7 +3,9 @@ import { BUILDINGS, CFG, KINDS, TECHS, UNITS, canAfford, pay, techCost, trainTim
 import { formation } from './formation';
 import { answerOffer, endPact, gift, openHostilities, pactOf, proposeAlliance, proposePact } from './diplomacy';
 import { addBuilding, buildingById, canPlace, isResource, nearestNode, popCap, popUsed, removeBuilding, unitById } from './state';
-import type { Game, Order, ResourceKind, Unit } from './types';
+import { detach, launch, recall } from './operations';
+import { CFG_FORMS } from './tactics';
+import type { Form, Game, OpKind, Order, ResourceKind, Stance, Unit } from './types';
 
 export type Command =
   | { type: 'move'; units: number[]; x: number; y: number }
@@ -25,7 +27,11 @@ export type Command =
   | { type: 'endPact'; other: number }
   | { type: 'gift'; to: number; kind: ResourceKind; amount: number }
   | { type: 'attackMove'; units: number[]; x: number; y: number }
-  | { type: 'explore'; units: number[] };
+  | { type: 'explore'; units: number[] }
+  | { type: 'stance'; units: number[]; stance: Stance }
+  | { type: 'form'; units: number[]; form: Form }
+  | { type: 'launch'; kind: OpKind; units: number[]; x: number; y: number; lossLimit?: number; confirm?: boolean }
+  | { type: 'recall'; op: number };
 
 export interface Result { ok: boolean; reason?: string; needsConfirm?: boolean }
 const OK: Result = { ok: true };
@@ -36,7 +42,11 @@ export function setOrder(u: Unit, order: Order): void {
   u.target = 0;
   u.path = null;
   u.pathKey = '';
+  if (order.kind === 'idle') { u.postX = u.x; u.postY = u.y; }
 }
+
+/** Orders that take a unit out of the operation it was part of. */
+const MANUAL = new Set(['move', 'gather', 'farm', 'build', 'assist', 'attack', 'attackMove', 'explore']);
 
 function own(s: Game, player: number, ids: number[]): Unit[] {
   const out: Unit[] = [];
@@ -45,6 +55,17 @@ function own(s: Game, player: number, ids: number[]): Unit[] {
     if (u && u.owner === player) out.push(u);
   }
   return out;
+}
+
+/** Re-forms a standing group around its own middle, facing away from its base. */
+function regroup(s: Game, group: Unit[]): void {
+  let cx = 0, cy = 0;
+  for (const u of group) { cx += u.x; cy += u.y; }
+  cx /= group.length; cy /= group.length;
+  const base = s.bases[group[0].owner], len = Math.hypot(cx - base.x, cy - base.y) || 1;
+  const x = cx + ((cx - base.x) / len) * 1.2, y = cy + ((cy - base.y) / len) * 1.2;
+  const places = formation(s, group, Math.max(1, Math.min(s.w - 2, x)), Math.max(1, Math.min(s.h - 2, y)));
+  for (const u of group) setOrder(u, { kind: 'attackMove', ...places.get(u.id)! });
 }
 
 const validPlayer = (s: Game, id: unknown): id is number => Number.isInteger(id) && (id as number) >= 0 && (id as number) < s.players.length;
@@ -61,6 +82,7 @@ export function issue(s: Game, player: number, cmd: Command): Result {
   const p = s.players[player];
   if (!p || !p.alive) return fail('Oyuncu yok');
   if (s.winner >= 0) return fail('Maç bitti');
+  if ('units' in cmd && MANUAL.has(cmd.type)) for (const u of own(s, player, cmd.units)) detach(s, u);
   switch (cmd.type) {
     case 'move': {
       const group = own(s, player, cmd.units), slots = formation(s, group, cmd.x, cmd.y);
@@ -155,6 +177,23 @@ export function issue(s: Game, player: number, cmd: Command): Result {
       for (const u of own(s, player, cmd.units)) if (u.type === 'scout') setOrder(u, { kind: 'explore', skip: [] });
       return OK;
     }
+    case 'stance': {
+      if (!['attack', 'defend', 'hold'].includes(cmd.stance)) return fail('Bilinmeyen duruş');
+      for (const u of own(s, player, cmd.units)) if (isFighter(u)) { u.stance = cmd.stance; u.postX = u.x; u.postY = u.y; }
+      return OK;
+    }
+    case 'form': {
+      if (!CFG_FORMS[cmd.form]) return fail('Bilinmeyen düzen');
+      const group = own(s, player, cmd.units).filter(isFighter);
+      if (group.length === 0) return fail('Asker seçili değil');
+      for (const u of group) u.form = cmd.form;
+      // Soldiers standing about take up the new shape where they are; those on the move do so on arrival.
+      const still = group.filter((u) => u.order.kind === 'idle' && !u.target && !u.op);
+      if (still.length > 1) regroup(s, still);
+      return OK;
+    }
+    case 'launch': return launch(s, player, cmd.kind, own(s, player, cmd.units).filter(isFighter), cmd.x, cmd.y, cmd.lossLimit ?? 0.5, cmd.confirm === true);
+    case 'recall': return recall(s, player, cmd.op);
     case 'rally': {
       const b = buildingById(s, cmd.building);
       if (!b || b.owner !== player) return fail('Bina yok');

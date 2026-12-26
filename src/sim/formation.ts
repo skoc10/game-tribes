@@ -1,10 +1,42 @@
 import { clsOf, isFighter } from './combat';
 import { walkable } from './path';
-import type { Game, Unit } from './types';
+import type { Form, Game, Unit } from './types';
 
 /** Who stands where in the ranks: melee in front, riders behind them, archers at the back. */
 const RANK: Record<string, number> = { hero: 0, infantry: 0, cavalry: 1, archer: 2 };
+const WEDGE_RANK: Record<string, number> = { hero: 0, cavalry: 0, infantry: 1, archer: 2 };
 const MAX_WIDTH = 8;
+
+/** The formation most of the group is in; ties go to the plain line. */
+export function commonForm(units: Unit[]): Form {
+  const n: Record<Form, number> = { line: 0, wedge: 0, shield: 0, loose: 0 };
+  for (const u of units) if (isFighter(u)) n[u.form]++;
+  let best: Form = 'line';
+  for (const f of ['wedge', 'shield', 'loose'] as const) if (n[f] > n[best]) best = f;
+  return best;
+}
+
+/** Places in a formation as [rows back from the front, columns to the side], in the order they are filled. */
+export function slots(form: Form, count: number): [number, number][] {
+  const out: [number, number][] = [], want = count * 2 + 12;
+  const side = (k: number) => (k % 2 === 1 ? (k + 1) / 2 : -k / 2);
+  if (form === 'wedge') {
+    // One at the point, three behind, then five: each rank reaches one further out on both sides.
+    for (let row = 0; out.length < want; row++) for (let k = 0; k <= row * 2; k++) out.push([row, side(k)]);
+  } else if (form === 'shield') {
+    // Shallow and wide: two closed ranks in front, everyone else directly behind them.
+    const width = Math.max(3, Math.ceil(count / 2.5));
+    for (let row = 0; out.length < want; row++) for (let k = 0; k < width; k++) out.push([row, side(k)]);
+  } else if (form === 'loose') {
+    // Every other tile, each rank shifted, so no two stand side by side.
+    const width = Math.max(2, Math.ceil(Math.sqrt(count)));
+    for (let row = 0; out.length < want; row++) for (let k = 0; k < width; k++) out.push([row * 2, side(k) * 2 + (row % 2)]);
+  } else {
+    const width = Math.min(MAX_WIDTH, Math.max(2, Math.ceil(Math.sqrt(count * 2))));
+    for (let row = 0; out.length < want; row++) for (let k = 0; k < width; k++) out.push([row, side(k)]);
+  }
+  return out;
+}
 
 /**
  * Destination tiles for a group ordered to one point: ranks facing the direction of travel,
@@ -24,8 +56,20 @@ export function formation(s: Game, units: Unit[], x: number, y: number): Map<num
   const anchor = (v: number, grow: number) => (Number.isInteger(v) && grow < 0 ? v - 1 : Math.floor(v));
   const tx = anchor(x, fx !== 0 ? -fx : -fy), ty = anchor(y, fy !== 0 ? -fy : fx);
   const width = Math.min(MAX_WIDTH, Math.max(2, Math.ceil(Math.sqrt(units.length * 2))));
-  const sorted = units.slice().sort((a, b) => (RANK[clsOf(a)] ?? 3) - (RANK[clsOf(b)] ?? 3) || a.id - b.id);
+  const form = commonForm(units);
+  // In a wedge the riders and the hero form the point; everywhere else infantry leads.
+  const rank = form === 'wedge' ? WEDGE_RANK : RANK;
+  const sorted = units.slice().sort((a, b) => (rank[clsOf(a)] ?? 3) - (rank[clsOf(b)] ?? 3) || a.id - b.id);
   let next = 0;
+  if (form !== 'line') {
+    for (const [row, col] of slots(form, units.length)) {
+      if (next >= sorted.length) break;
+      const sx = tx - fx * row - fy * col, sy = ty - fy * row + fx * col;
+      if (walkable(s, sx, sy)) out.set(sorted[next++].id, { x: sx + 0.5, y: sy + 0.5 });
+    }
+    for (; next < sorted.length; next++) out.set(sorted[next].id, { x, y });
+    return out;
+  }
   // Enough rows to seat everyone even where some tiles are blocked; whoever is left over goes to the point.
   for (let row = 0; row < units.length + 4 && next < sorted.length; row++) {
     for (let k = 0; k < width && next < sorted.length; k++) {
@@ -54,7 +98,7 @@ export function spreadIdle(s: Game): void {
     if (u.owner < 0 || !isFighter(u)) continue;
     const o = u.order;
     if (o.kind === 'move' || o.kind === 'attackMove') taken.add(key(u.owner, Math.floor(o.x), Math.floor(o.y)));
-    else if (o.kind === 'idle' && !u.target) waiting.push(u);
+    else if (o.kind === 'idle' && !u.target && u.stance !== 'hold') waiting.push(u);
   }
   // Whoever is first on a tile keeps it; claim all of those before moving anyone, so nobody is
   // sent onto a tile where another soldier already stands properly.

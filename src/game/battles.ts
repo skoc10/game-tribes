@@ -1,5 +1,5 @@
 import { clsOf, isFighter } from '../sim/combat';
-import { BUILDINGS, CFG, UNITS } from '../sim/data';
+import { BUILDINGS, UNITS } from '../sim/data';
 import { forecast, type Forecast } from '../sim/forecast';
 import { unitById } from '../sim/state';
 import type { Form, Game, Unit } from '../sim/types';
@@ -155,5 +155,3 @@ export class Battles {
 /** "3 piyade, 1 okçu" */
 export function tally(m: Map<string, number>): string { return [...m].map(([c, n]) => `${n} ${ONE[c] ?? c}`).join(', ') || 'kayıp yok'; }
 export const OUTCOME: Record<Outcome, { text: string; tone: string }> = { won: { text: 'Zafer', tone: 'good' }, held: { text: 'Püskürttün', tone: 'good' }, lost: { text: 'Yenilgi', tone: 'bad' }, even: { text: 'Sonuçsuz', tone: 'mid' } };
-export const COUNTERS = COUNTER;
-export const formBonus = CFG.tactics.forms;

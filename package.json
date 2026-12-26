@@ -13,7 +13,6 @@
   "dependencies": {
     "@fontsource/alegreya-sans": "^6.0.0",
     "@fontsource/alegreya-sc": "^6.0.0",
-    "phaser": "^3.90.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

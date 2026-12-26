@@ -96,7 +96,7 @@ export function opsHtml(m: Match): string {
   const by = new Map<string, number>(); for (const u of men) by.set(clsOf(u), (by.get(clsOf(u)) ?? 0) + 1);
   let desk = '';
   if (pl) {
-    const target = pl.target, may = target ? launchable(s, m.me, pl.kind, target.x, target.y) : null, f = pl.view?.forecast, few = men.length < CFG.ops.minUnits;
+    const target = pl.target, may = target ? launchable(s, m.me, pl.kind, target.x, target.y) : null, f = pl.view?.forecast, few = men.length < CFG.ops.minUnits, war = !!may && may.rival >= 0 && m.firstBlow(may.rival);
     const tone = f ? { strong: 'good', even: 'mid', weak: 'bad' }[f.verdict] : 'mid', word = f ? { strong: 'Üstünsün', even: 'Başa baş', weak: 'Riskli' }[f.verdict] : '';
     desk = `<div class="desk">
       <h4>1 · Kimler gidiyor?</h4><div class="force">${[...by].map(([c, n]) => `<span>${icon(CLS_ICON[c], 18)}${n} ${UNITS[c]?.name ?? c}</span>`).join('') || '<span>Asker seçilmedi</span>'}<button data-act="planall">Hepsi</button></div>${few ? `<small class="bad">En az ${CFG.ops.minUnits} asker gerekir.</small>` : ''}
@@ -104,8 +104,8 @@ export function opsHtml(m: Match): string {
       <h4>3 · Nereye?</h4><div class="aims"><small>Haritaya tıkla ya da seç:</small>${m.targets().map((x, i) => `<button class="${target && Math.hypot(target.x - x.x, target.y - x.y) < 2 ? 'on' : ''}" data-act="aim:${i}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>
       ${target ? `<div class="guess ${tone}">${pl.view!.foes ? `<div><b>${word}</b><i class="edge"><b style="width:${Math.round((f?.edge ?? 0.5) * 100)}%"></b></i></div><p>${icon('why', 14)} ${esc(f?.reason || 'Güçler birbirine yakın')} · gördüğün ${pl.view!.foes} rakip</p>` : `<div><b>${pl.view!.dark ? 'Orayı görmüyorsun' : 'Orada düşman görünmüyor'}</b></div><p>${icon('eye', 14)} ${pl.view!.dark ? 'Tahmin yapılamaz. Önce bir izci gönderirsen neyle karşılaşacağını bilirsin.' : 'Yine de yolda biriyle karşılaşabilirsin.'}</p>`}</div>` : ''}
       ${pl.kind === 'defend' || pl.kind === 'patrol' ? '' : `<h4>4 · Ne zaman dönsünler?</h4><div class="seg small">${LOSS.map(([v, n]) => `<button class="${pl.loss === v ? 'on' : ''}" data-act="loss:${v}" ${tip('Kayıp sınırı', v ? `Askerlerin ${n.toLocaleLowerCase('tr')} düşünce kalanlar geri döner.` : 'Sonuna kadar dövüşürler.')}>${n}</button>`).join('')}</div>`}
-      ${may && !may.ok && !may.needsConfirm ? `<small class="bad">${esc(may.reason ?? '')}</small>` : ''}
-      <div class="row"><button class="go ${!target || few || (may && !may.ok && !may.needsConfirm) ? 'off' : ''}" data-act="launch">${icon('flag', 20)} Harekâtı başlat</button><button data-act="planoff">Vazgeç</button></div></div>`;
+      ${may && !may.ok && !may.needsConfirm ? `<small class="bad">${esc(may.reason ?? '')}</small>` : ''}${war ? `<p class="towar">${icon('swords', 18)}<span><b>${esc(short(s, may!.rival))} ile savaşta değilsin.</b> Bu harekât savaş ilanı sayılır: İlişki ${T.warRelation} düşer.</span></p>` : ''}
+      <div class="row"><button class="go ${!target || few || (may && !may.ok && !may.needsConfirm) ? 'off' : ''}" data-act="launch">${war ? `${icon('swords', 20)} Savaş ilan et ve başlat` : `${icon('flag', 20)} Harekâtı başlat`}</button><button data-act="planoff">Vazgeç</button></div></div>`;
   } else desk = `<button class="go wide" data-act="plan">${icon('map', 22)} Yeni harekât planla</button><p class="empty">Bir harekâtta askerlerin önce toplanır, sonra birlikte yürür ve aynı anda vurur. İlk 10 saniye hasarları %20 fazladır.</p>`;
   return `${head('Harekât masası', 'map')}<div class="body">${desk}${mine.length ? `<h4>Süren harekâtlar</h4>${mine.map((o) => active(m, o)).join('')}` : ''}</div>`;
 }

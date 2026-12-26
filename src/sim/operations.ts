@@ -286,9 +286,9 @@ export function stepOperations(s: Game): void {
   s.ops = s.ops.filter((o) => o.phase !== 'done' || s.time - o.since < 12);
 }
 
-/** Whether an operation of this kind may be aimed at a point right now, and if not, why. */
-export function launchable(s: Game, player: number, kind: OpKind, x: number, y: number): Answer {
+/** Whether an operation of this kind may be aimed at a point right now, and if not, why. `rival` is the people it would be an act of war against, or -1. */
+export function launchable(s: Game, player: number, kind: OpKind, x: number, y: number): Answer & { rival: number } {
   const rival = HOSTILE_KINDS.has(kind) ? rivalAt(s, player, x, y) : -1;
-  if (rival >= 0 && inPeace(s)) return { ok: false, reason: 'Barış sürerken bir halkın toprağına harekât yapılamaz' };
-  return { ok: true };
+  if (rival >= 0 && inPeace(s)) return { ok: false, rival, reason: 'Barış sürerken bir halkın toprağına harekât yapılamaz' };
+  return { ok: true, rival };
 }

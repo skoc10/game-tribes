@@ -32,7 +32,7 @@ const SHROUD = /* glsl */`
     float known = smoothstep(0.22, 0.8, f.g + (drift - 0.5) * 0.35);
     float seen = smoothstep(0.1, 0.9, f.r);
     float grey = dot(c, vec3(0.3, 0.59, 0.11));
-    vec3 dim = mix(c, vec3(grey) * vec3(0.78, 0.88, 1.05), 0.55) * 0.42;
+    vec3 dim = mix(c, vec3(grey) * vec3(0.80, 0.89, 1.04), 0.5) * 0.54;
     vec3 mist = mix(vec3(0.030, 0.042, 0.060), vec3(0.105, 0.130, 0.165), drift);
     return mix(mist, mix(dim, c, seen), known);
   }`;

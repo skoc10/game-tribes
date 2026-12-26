@@ -1,6 +1,6 @@
 import { clsOf, isFighter } from '../sim/combat';
 import { agePrereqCount } from '../sim/commands';
-import { BUILDINGS, CFG } from '../sim/data';
+import { CFG } from '../sim/data';
 import { aiAccepts, pactAllowed, pactOf } from '../sim/diplomacy';
 import { isExplored, isVisible } from '../sim/fog';
 import { inPeace } from '../sim/relations';
@@ -70,4 +70,3 @@ export class Guide {
     return null;
   }
 }
-export const sizeOf = (type: string): number => BUILDINGS[type].size;

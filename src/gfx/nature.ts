@@ -4,7 +4,7 @@ import { CFG } from '../sim/data';
 import type { Land } from './ground';
 import { matter } from './matter';
 import { clamp, fbm, hash, lerp, noise, smooth, stream } from './noise';
-import { Shape, darker, lighter } from './shape';
+import { Shape, lighter } from './shape';
 
 type TreeKind = 'oak' | 'pine' | 'birch' | 'amber' | 'elder';
 
@@ -306,5 +306,3 @@ export class Nature {
     return gone;
   }
 }
-
-export const barkOf = (c: number): number => darker(c, 0.2);

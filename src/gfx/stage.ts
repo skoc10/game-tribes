@@ -127,7 +127,7 @@ export class Stage {
     this.sun.color.setRGB(1, lerp(0.92, 0.66, d), lerp(0.78, 0.4, d));
     this.sun.intensity = lerp(2.9, 2.7, d);
     this.sky.color.setRGB(lerp(0.70, 0.60, d), lerp(0.82, 0.58, d), lerp(0.94, 0.74, d));
-    this.sky.intensity = lerp(1.75, 1.35, d);
+    this.sky.intensity = lerp(1.75, 1.55, d);
     (this.scene.fog as THREE.Fog).color.setRGB(lerp(0.36, 0.42, d), lerp(0.47, 0.30, d), lerp(0.55, 0.26, d));
     // The shadow map covers only what is on screen, so shadows stay sharp close up.
     const span = clamp(this.at.dist * 0.95, 9, 40), cam = this.sun.shadow.camera;

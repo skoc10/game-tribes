@@ -4,7 +4,7 @@ import { BUILDINGS, CFG, DT, RACES, UNITS, canAfford } from '../sim/data';
 import { pactOf } from '../sim/diplomacy';
 import { isExplored, isVisible } from '../sim/fog';
 import { forecast, type Forecast } from '../sim/forecast';
-import { planRoutes } from '../sim/operations';
+import { launchable, planRoutes } from '../sim/operations';
 import { inPeace } from '../sim/relations';
 import { buildingById, canPlace, createGame, idleVillagers, unitById } from '../sim/state';
 import { step } from '../sim/step';
@@ -58,7 +58,7 @@ export class Match {
   private ties: string[];
   /** Whether to run again when a window that stopped the game is closed. */
   private resume = false;
-  private slow = { sum: 0, n: 0 };
+  private slow = { sum: 0, n: 0, bad: 0, before: 0 };
 
   constructor(host: HTMLElement, readonly options: GameOptions, readonly sound: Sound, private leave: (again: GameOptions | null) => void) {
     const s = this.s = createGame(options), me = this.me;
@@ -119,14 +119,24 @@ export class Match {
     if (!this.paused && performance.now() >= this.nextWatch) { this.nextWatch = performance.now() + 1000; this.watch(); }
   }
 
-  /** On a slow machine the picture gives way before the game does. */
+  /**
+   * On a slow machine the picture gives way before the game does. It takes two slow spells in a row, and if the
+   * simpler picture is no faster (a 30 Hz screen, a browser that rations frames) the better one comes back for good.
+   */
   private ease(gap: number): void {
-    if (gap > 200 || document.hidden || !document.hasFocus() || savedQuality() !== 'auto') { this.slow = { sum: 0, n: 0 }; return; }
-    this.slow.sum += gap; this.slow.n++;
-    if (this.slow.n < 150) return;
-    const mean = this.slow.sum / this.slow.n, i = LEVELS.indexOf(this.world.stage.quality);
-    this.slow = { sum: 0, n: 0 };
-    if (mean > 28 && i < LEVELS.length - 1) { this.world.stage.setQuality(LEVELS[i + 1]); this.shell.toast('Oyun akıcı kalsın diye görüntü ayarı bir basamak düştü. Ayarlardan değiştirebilirsin.', 'gear'); }
+    const w = this.slow, st = this.world.stage;
+    if (gap > 200 || document.hidden || !document.hasFocus() || savedQuality() !== 'auto') { w.sum = w.n = w.bad = 0; return; }
+    w.sum += gap;
+    if (++w.n < 150 || w.before < 0) return;
+    const mean = w.sum / w.n, i = LEVELS.indexOf(st.quality);
+    w.sum = w.n = 0;
+    if (w.before > 0) {
+      const helped = mean < w.before * 0.88;
+      w.before = helped ? 0 : -1;
+      if (!helped) { st.setQuality(LEVELS[i - 1]); return; }
+    }
+    w.bad = mean > 28 ? w.bad + 1 : 0;
+    if (w.bad >= 2 && i < LEVELS.length - 1) { w.bad = 0; w.before = mean; st.setQuality(LEVELS[i + 1]); }
   }
 
   /** Drops whatever has gone from the player's hands. */
@@ -219,16 +229,34 @@ export class Match {
 
   /** Sends an order. A refusal is explained; one that would break a promise is asked about first. */
   cmd(c: Command): boolean {
+    // One stray click must not start a war: the first blow against a neighbour is a question, not an order.
+    if (c.type === 'attack' && !c.confirm) {
+      const o = (c.building ? buildingById(this.s, c.target) : unitById(this.s, c.target))?.owner ?? -1;
+      if (o >= 0 && o !== this.me && this.firstBlow(o)) { this.askWar(o, () => this.cmd({ ...c, confirm: true })); return false; }
+    }
     const r = issue(this.s, this.me, c);
     this.touch();
     if (r.ok) return true;
-    if (r.needsConfirm && (c.type === 'attack' || c.type === 'launch')) this.question({
+    if (r.needsConfirm && (c.type === 'attack' || c.type === 'launch')) {
+      const o = c.type === 'launch' ? launchable(this.s, this.me, c.kind, c.x, c.y).rival : (c.building ? buildingById(this.s, c.target) : unitById(this.s, c.target))?.owner ?? -1;
+      const allied = o >= 0 && pactOf(this.s, this.me, o)?.allied;
+      this.question({
       icon: 'swords', title: 'Verdiğin sözü bozmak üzeresin', text: r.reason ?? '', yes: 'Yine de saldır',
-      points: [`Güvenilirliğin ${D.betrayalTrust} düşer; müttefikinse ${D.betrayalAllyTrust}`, `${D.traitorSeconds / 60} dakika hain damgası taşırsın ve kimse seninle anlaşmaz`, `Dürüst yol: Diplomasi ekranından anlaşmayı bitir, ${D.noticeSeconds} saniye bekle`],
+      points: [`Güvenilirliğin ${allied ? D.betrayalAllyTrust : D.betrayalTrust} düşer`, `${D.traitorSeconds / 60} dakika hain damgası taşırsın ve kimse seninle anlaşmaz`, `Dürüst yol: Diplomasi ekranından anlaşmayı bitir, ${D.noticeSeconds} saniye bekle`],
       run: () => { if (this.cmd({ ...c, confirm: true }) && c.type === 'launch') this.march(c.units); },
-    });
-    else if (r.reason) this.shell.toast(r.reason, 'close', 'bad');
+      });
+    } else if (r.reason) this.shell.toast(r.reason, 'close', 'bad');
     return false;
+  }
+
+  /** Whether striking this people now would start a new war (rather than continue one, or break a pact). */
+  firstBlow(o: number): boolean { return !inPeace(this.s) && !this.s.war[this.me][o] && !pactOf(this.s, this.me, o); }
+  private askWar(o: number, run: () => void): void {
+    const s = this.s, name = (i: number) => s.players[i].name.replace(/ \(.*/, ''), friend = s.players.find((p) => p.id !== this.me && p.id !== o && pactOf(s, o, p.id)?.allied);
+    this.question({
+      icon: 'swords', title: `${name(o)} ile savaş`, text: 'Şu an savaşta değilsiniz. Savaş ilan edersen askerleriniz birbirine saldırabilir.', yes: 'Savaş ilan et', run,
+      points: [`İlişkiniz ${D.warRelation} düşer`, ...(friend ? [`Müttefiki ${name(friend.id)} de sana karşı savaşa girer`] : []), 'Barışmak için sonradan pakt teklif edebilirsin'],
+    });
   }
 
   private question(a: Ask): void { this.hold(); this.ask = a; this.touch(); }
@@ -307,12 +335,9 @@ export class Match {
       case 'endpact': this.cmd({ type: 'endPact', other: n }); return;
       case 'gift': { const [to, kind] = arg.split('-'); if (this.cmd({ type: 'gift', to: Number(to), kind: kind as ResourceKind, amount: D.giftAmount })) this.sound.play('coin'); return; }
       case 'war': this.cmd({ type: 'declareWar', on: n }); return;
-      case 'askwar': {
+      case 'askwar':
         if (inPeace(s)) { this.shell.toast('Barış süresi bitmeden savaş ilan edilemez.', 'dove', 'bad'); return; }
-        const o = s.players[n], friend = s.players.find((p) => p.id !== me && p.id !== n && pactOf(s, n, p.id)?.allied);
-        this.question({ icon: 'swords', title: `${o.name.replace(/ \(.*/, '')} ile savaş`, text: 'Savaş ilan edersen askerleriniz birbirine saldırabilir.', yes: 'Savaş ilan et', points: [`İlişkiniz ${D.warRelation} düşer`, ...(friend ? [`Müttefiki ${friend.name.replace(/ \(.*/, '')} de sana karşı savaşa girer`] : []), 'Barışmak için sonradan pakt teklif edebilirsin'], run: () => this.cmd({ type: 'declareWar', on: n }) });
-        return;
-      }
+        this.askWar(n, () => this.cmd({ type: 'declareWar', on: n })); return;
       // Operations
       case 'plan': this.openPlan(); return;
       case 'planall': if (this.plan) this.plan.units = this.army(); return;
@@ -327,7 +352,7 @@ export class Match {
         return;
       }
       case 'recall': this.cmd({ type: 'recall', op: n }); return;
-      case 'opsee': case 'opsel': { const o = s.ops.find((x) => x.id === n); if (o) { const ids = o.wings.flatMap((x) => x.units); if (a === 'opsel') this.select(ids); this.focus(ids); } return; }
+      case 'opsee': case 'opsel': { const o = s.ops.find((x) => x.id === n); if (o) { const ids = o.wings.flatMap((x) => x.units); if (a === 'opsel') this.select(ids); this.focus(o.wings[0]?.units ?? ids); } return; }
       // Battles
       case 'report': this.openReport = this.openReport === n ? -1 : n; return;
       case 'look': { const b = this.battles.list.find((x) => x.id === n); if (b) { st.jump(b.x, b.y, 11); this.minimap.ping(b.x, b.y, 'red'); } return; }

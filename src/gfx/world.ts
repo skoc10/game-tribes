@@ -95,7 +95,18 @@ export class World {
 
   height(x: number, z: number): number { return this.ground.land.height(x, z); }
   sees = (x: number, y: number): boolean => this.reveal || isVisible(this.s, this.me, x, y);
-  knows = (b: Building): boolean => { const h = BUILDINGS[b.type].size / 2; return this.reveal || b.owner === this.me || isExplored(this.s, this.me, b.tx + h, b.ty + h); };
+  /** What the player last saw of other people's buildings: they do not change on the map while nobody is looking. */
+  private memory = new Map<number, { hp: number; progress: number }>();
+  knows = (b: Building): boolean => this.reveal || b.owner === this.me || this.memory.has(b.id);
+  /** Health and progress as the player knows them: live for what is in sight, otherwise as last seen. */
+  known = (b: Building): { hp: number; progress: number } => (this.reveal || b.owner === this.me ? b : this.memory.get(b.id) ?? b);
+  private remember(): void {
+    for (const b of this.s.buildings) {
+      if (b.owner === this.me) continue;
+      const n = BUILDINGS[b.type].size - 0.5, h = BUILDINGS[b.type].size / 2;
+      if ([[h, h], [0.5, 0.5], [n, 0.5], [0.5, n], [n, n]].some(([x, y]) => isVisible(this.s, this.me, b.tx + x, b.ty + y))) this.memory.set(b.id, { hp: b.hp, progress: b.progress });
+    }
+  }
 
   side(owner: number): Side {
     if (owner === this.me) return 'mine';
@@ -113,6 +124,7 @@ export class World {
   /** Call once after every simulation tick. */
   feel(): void {
     const s = this.s, now = performance.now(), h = this.height.bind(this);
+    this.remember();
     for (const f of s.fx) {
       if (f.kind === 'strike') {
         const from = this.sees(f.x, f.y), to = this.sees(f.tx, f.ty);
@@ -130,7 +142,7 @@ export class World {
         // Nobody bleeds: the beaten kneel and are carried off as motes of light.
         for (let i = 0; i < 16; i++) this.sparks.add({ x: x + (Math.random() - 0.5) * 0.3, y: y + 0.1 + Math.random() * 0.4, z: z + (Math.random() - 0.5) * 0.3, vy: 0.5 + Math.random() * 0.6, vx: (Math.random() - 0.5) * 0.3, life: 1.3, size: 0.075, color: f.owner >= 0 ? HEX[f.owner] : 0xb58be0, glow: 0.85, delay: 0.75 + Math.random() * 0.6, drag: 0.6 });
       } else if (f.kind === 'razed') { const n = BUILDINGS[f.type].size / 2; if (this.sees(f.tx + n, f.ty + n)) { this.cue('raze', f.tx + n, f.ty + n); if (this.stage.closeness > 0 && Math.hypot(this.stage.at.x - f.tx, this.stage.at.z - f.ty) < 14) this.stage.shake(0.22, 0.7); } }
-      else if (f.kind === 'built') { const b = buildingById(s, f.id); if (b && this.knows(b)) this.cue('done', b.tx + 1, b.ty + 1); }
+      else if (f.kind === 'built') { const b = buildingById(s, f.id); if (b && this.sees(b.tx + 1, b.ty + 1)) this.cue('done', b.tx + 1, b.ty + 1); }
       else if (f.kind === 'spawn' && this.sees(f.x, f.y)) this.cue('spawn', f.x, f.y);
     }
     this.crew.feel(s.fx, now);
@@ -267,7 +279,7 @@ export class World {
     };
     this.ground.update(dt, near, st.quality !== 'low');
     for (const n of this.nature.update(dt, now)) if (n.terrain === T_TREE && this.sees(n.x, n.z)) { this.cue('tree', n.x, n.z); this.sparks.burst(10, { x: n.x, y: this.height(n.x, n.z) + 0.4, z: n.z, life: 1.6, size: 0.08, shape: 2, gravity: 0.8, color: 0x7fae48, delay: 0.5 }, 0.9, 1); }
-    this.town.update(dt, now, near, this.knows, this.sees, inView, this.crew);
+    this.town.update(dt, now, near, this.knows, this.known, this.sees, inView, this.crew);
     this.caravans(now);
     this.crew.update(alpha, dt, now, this.sees, scene.paused);
     const glow = new Map<number, number>();
@@ -355,12 +367,12 @@ export class World {
     const s = this.s, sc = this.scene, o = this.over, st = this.stage, near = st.closeness, zoom = clamp(16 / st.at.dist, 0.5, 2.4), proj = st.project.bind(st);
     for (const b of s.buildings) {
       if (!this.knows(b)) continue;
-      const e = this.town.standing.get(b.id), n = BUILDINGS[b.type].size;
+      const e = this.town.standing.get(b.id), n = BUILDINGS[b.type].size, { hp, progress } = this.known(b);
       if (!e || !inView(e.x, e.y, e.z)) continue;
       const p = proj(e.x, e.y + e.model.height * TALL + 0.35, e.z), w = clamp(n * 17 * zoom, 26, 120), hov = sc.building === b.id || sc.hover?.building === b.id;
       let y = p.y;
-      if (b.progress < 1) { o.bar(p.x, y, w, b.progress, '#f2c14e', 6, 4); y -= 11; if (near > 0.2 || hov) o.label(p.x, y - 2, `İnşaat %${Math.floor(b.progress * 100)}`, '#ffe6a8', 13); y -= 14; }
-      else if (b.hp < b.maxHp || hov) { o.bar(p.x, y, w, b.hp / b.maxHp, b.hp / b.maxHp > 0.5 ? '#79c96a' : b.hp / b.maxHp > 0.25 ? '#f0b04a' : '#ee6a50', 6, 5); y -= 12; }
+      if (progress < 1) { o.bar(p.x, y, w, progress, '#f2c14e', 6, 4); y -= 11; if (near > 0.2 || hov) o.label(p.x, y - 2, `İnşaat %${Math.floor(progress * 100)}`, '#ffe6a8', 13); y -= 14; }
+      else if (hp < b.maxHp || hov) { o.bar(p.x, y, w, hp / b.maxHp, hp / b.maxHp > 0.5 ? '#79c96a' : hp / b.maxHp > 0.25 ? '#f0b04a' : '#ee6a50', 6, 5); y -= 12; }
       if (b.owner === this.me && b.progress >= 1) {
         const q = b.queue[0];
         if (q) { o.bar(p.x, y, w * 0.8, 1 - q.remaining / q.total, '#7cc4ee', 4); y -= 11; if (near > 0.35 || hov) { o.label(p.x, y, `${UNITS[q.unit].name}${b.queue.length > 1 ? ` +${b.queue.length - 1}` : ''}`, '#cfeaff', 12); y -= 14; } }

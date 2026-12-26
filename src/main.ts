@@ -14,14 +14,17 @@ import { Menu } from './ui/menu';
 import { node } from './ui/dom';
 
 const host = document.getElementById('game')!, sound = new Sound();
-let now: { dispose(): void } | null = null;
+let now: { dispose(): void } | null = null, busy = false;
 
 /** Swaps one screen for another behind a short curtain, since building a valley takes a moment. */
 function show(text: string, make: () => { dispose(): void }): void {
+  // One screen at a time, however often the button was pressed.
+  if (busy) return;
+  busy = true;
   const veil = node('loading'); veil.textContent = text;
   // Two frames, so the curtain is really on screen before the work starts.
   requestAnimationFrame(() => setTimeout(() => {
-    now?.dispose(); now = null;
+    now?.dispose(); now = null; busy = false;
     try { now = make(); } catch (e) {
       console.error(e);
       veil.textContent = 'Oyun açılamadı. Tarayıcın 3B çizimi (WebGL 2) desteklemiyor olabilir; güncel bir tarayıcıda yeniden dene.'; return;

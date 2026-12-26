@@ -1,7 +1,7 @@
 import { BUILDINGS, CFG, KINDS, RACES, UNITS, techCost, unitCost } from './data';
 import { goTo, type Travel } from './move';
 import { hostile, inPeace } from './relations';
-import { dealtBy, takenBy } from './tactics';
+import { dealtBy, spendCharge, takenBy } from './tactics';
 import { buildingById, log, removeBuilding, unitById } from './state';
 import type { Building, Cost, Game, Unit } from './types';
 
@@ -134,6 +134,7 @@ function strike(s: Game, u: Unit, t: Unit): void {
   const mult = multiplier(clsOf(u), clsOf(t)), ranged = UNITS[u.type].range > 0;
   const dmg = afterArmor(s, t, damageOf(s, u) * mult * dealtBy(s, u)) * takenBy(t, ranged);
   t.hp -= dmg;
+  spendCharge(s, u);
   s.fx.push({
     kind: 'strike', from: u.id, owner: u.owner, cls: clsOf(u), x: u.x, y: u.y, to: t.id, toOwner: t.owner, toCls: clsOf(t),
     building: false, tx: t.x, ty: t.y, dmg, mult, ranged, kill: t.hp <= 0,
@@ -191,6 +192,7 @@ export function engageBuilding(s: Game, u: Unit, b: Building): boolean {
       u.cooldown = CFG.combat.cooldown;
       const mult = VS_BUILDING[clsOf(u)] ?? 0.5, dmg = damageOf(s, u) * mult * dealtBy(s, u);
       b.hp -= dmg;
+      spendCharge(s, u);
       s.fx.push({
         kind: 'strike', from: u.id, owner: u.owner, cls: clsOf(u), x: u.x, y: u.y, to: b.id, toOwner: b.owner, toCls: 'building',
         building: true, tx: b.tx + size / 2, ty: b.ty + size / 2, dmg, mult, ranged: range > 0, kill: b.hp <= 0,

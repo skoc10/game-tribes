@@ -89,13 +89,13 @@ export class Town {
     for (let i = 0; i < 34; i++) this.sparks.add({ x: e.x, y: e.y + e.model.height * 0.6, z: e.z, vx: (Math.random() - 0.5) * 4, vz: (Math.random() - 0.5) * 4, vy: 2 + Math.random() * 2, gravity: 7, drag: 0.4, life: 1.2, size: 0.12, shape: 1, color: i % 2 ? 0x8a6540 : 0x9b9488 });
   }
 
-  update(dt: number, now: number, closeness: number, known: (b: Building) => boolean, seen: (x: number, y: number) => boolean, inView: (x: number, y: number, z: number) => boolean, crew: Crew): void {
+  update(dt: number, now: number, closeness: number, known: (b: Building) => boolean, last: (b: Building) => { progress: number }, seen: (x: number, y: number) => boolean, inView: (x: number, y: number, z: number) => boolean, crew: Crew): void {
     const s = this.s, live = new Set<number>();
     for (const b of s.buildings) {
       live.add(b.id);
       let e = this.standing.get(b.id);
       const p = s.players[b.owner];
-      if (e && e.look !== `${p.race}${p.age}`) {
+      if (e && e.look !== `${p.race}${p.age}` && (seen(e.x, e.z) || !known(b))) {
         // A new age: the same building, rebuilt grander.
         const old = e; e.root.removeFromParent(); this.standing.delete(b.id);
         e = this.raise(b, now); e.bornAt = old.bornAt;
@@ -106,7 +106,7 @@ export class Town {
       e.root.visible = known(b);
       if (!e.root.visible) continue;
       e.near.visible = !e.site && closeness > 0.02;
-      if (e.site) this.rise(e, now);
+      if (e.site) this.rise(e, last(b).progress, now);
       const on = seen(e.x, e.z) && inView(e.x, e.y, e.z);
       if (on) this.breathe(e, now, crew, closeness);
     }
@@ -123,8 +123,8 @@ export class Town {
     this.flags();
   }
 
-  private rise(e: Standing, now: number): void {
-    const site = e.site!, t = e.b.progress, H = e.model.height * TALL;
+  private rise(e: Standing, t: number, now: number): void {
+    const site = e.site!, H = e.model.height * TALL;
     // Pegs first, then poles, then the walls climb behind them; the poles come away at the end.
     site.scaffold.scale.y = clamp(smooth(0.02, 0.2, t), 0.02, 1);
     site.scaffold.visible = t > 0.02;

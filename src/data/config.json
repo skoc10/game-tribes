@@ -256,21 +256,23 @@
         "speed": 1
       },
       "wedge": {
-        "dealt": 1.15,
-        "takenMelee": 1.1,
-        "takenRanged": 1.1,
-        "speed": 1.05
+        "dealt": 1.2,
+        "takenMelee": 1,
+        "takenRanged": 1.25,
+        "speed": 1,
+        "only": ["infantry", "cavalry", "hero"]
       },
       "shield": {
-        "dealt": 0.85,
-        "takenMelee": 0.85,
+        "dealt": 0.9,
+        "takenMelee": 0.95,
         "takenRanged": 0.6,
-        "speed": 0.75
+        "speed": 0.9,
+        "only": ["infantry", "hero"]
       },
       "loose": {
         "dealt": 1,
-        "takenMelee": 1.15,
-        "takenRanged": 0.7,
+        "takenMelee": 1.1,
+        "takenRanged": 0.6,
         "speed": 1
       }
     },
@@ -283,6 +285,7 @@
     "gatherTimeout": 25,
     "legTimeout": 75,
     "quietSeconds": 5,
+    "stallSeconds": 40,
     "raidSeconds": 30,
     "engageRadius": 8,
     "targetRadius": 7,

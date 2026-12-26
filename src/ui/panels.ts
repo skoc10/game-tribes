@@ -85,10 +85,10 @@ const LOSS = [[0.25, 'Dörtte biri'], [0.5, 'Yarısı'], [0.75, 'Dörtte üçü'
 function active(m: Match, o: Operation): string {
   const s = m.s, left = o.wings.flatMap((w) => w.units).filter((id) => unitById(s, id)).length, steps = STEPS[o.kind], at = steps.indexOf(o.phase);
   const over = o.phase === 'done';
-  return `<section class="op ${over ? `over ${o.result}` : ''}" data-key="op${o.id}"><div class="ohead">${icon(OP[o.kind].icon, 26)}<div><b>${OP_NAME[o.kind]}</b><small>${over ? { won: 'Başarıldı', lost: 'Geri döndü', stopped: 'Durduruldu', '': 'Bitti' }[o.result] : PHASE[o.phase]} · ${left}/${o.start} asker</small></div></div>
+  return `<section class="op ${over ? `over ${o.result}` : ''}" data-key="op${o.id}"><div class="ohead">${icon(OP[o.kind].icon, 26)}<div><b>${OP_NAME[o.kind]}</b><small>${over ? { won: 'Başarıldı', lost: 'Birlik düştü', stopped: 'Sona erdi', '': 'Bitti' }[o.result] : PHASE[o.phase]} · ${left}/${Math.round(o.start)} asker</small></div></div>
     <ol>${steps.map((x, i) => `<li class="${over || i < at ? 'past' : i === at ? 'now' : ''}">${SHORT[x]}</li>`).join('')}</ol>
     <i class="bar ${left / o.start < 0.5 ? 'red' : 'teal'}"><b style="width:${(left / Math.max(1, o.start)) * 100}%"></b></i>
-    ${over ? '' : `<div class="row"><button data-act="opsee:${o.id}">${icon('eye', 15)} Göster</button><button data-act="opsel:${o.id}">Seç</button>${o.phase === 'return' ? '' : `<button data-act="recall:${o.id}" ${tip('Geri çağır', 'Herkes üsse döner.')}>${icon('back', 15)} Geri çağır</button>`}</div>`}</section>`;
+    ${over ? '' : `<div class="row"><button data-act="opsee:${o.id}">${icon('eye', 15)} Göster</button><button data-act="opsel:${o.id}">Seç</button>${o.phase === 'return' ? '' : `<button data-act="recall:${o.id}" ${tip('Geri çağır', o.kind === 'defend' || o.kind === 'patrol' ? 'Görev biter; askerler bulundukları yerde kalır.' : 'Herkes üsse döner.')}>${icon('back', 15)} Geri çağır</button>`}</div>`}</section>`;
 }
 
 export function opsHtml(m: Match): string {
@@ -106,7 +106,7 @@ export function opsHtml(m: Match): string {
       ${pl.kind === 'defend' || pl.kind === 'patrol' ? '' : `<h4>4 · Ne zaman dönsünler?</h4><div class="seg small">${LOSS.map(([v, n]) => `<button class="${pl.loss === v ? 'on' : ''}" data-act="loss:${v}" ${tip('Kayıp sınırı', v ? `Askerlerin ${n.toLocaleLowerCase('tr')} düşünce kalanlar geri döner.` : 'Sonuna kadar dövüşürler.')}>${n}</button>`).join('')}</div>`}
       ${may && !may.ok && !may.needsConfirm ? `<small class="bad">${esc(may.reason ?? '')}</small>` : ''}${war ? `<p class="towar">${icon('swords', 18)}<span><b>${esc(short(s, may!.rival))} ile savaşta değilsin.</b> Bu harekât savaş ilanı sayılır: İlişki ${T.warRelation} düşer.</span></p>` : ''}
       <div class="row"><button class="go ${!target || few || (may && !may.ok && !may.needsConfirm) ? 'off' : ''}" data-act="launch">${war ? `${icon('swords', 20)} Savaş ilan et ve başlat` : `${icon('flag', 20)} Harekâtı başlat`}</button><button data-act="planoff">Vazgeç</button></div></div>`;
-  } else desk = `<button class="go wide" data-act="plan">${icon('map', 22)} Yeni harekât planla</button><p class="empty">Bir harekâtta askerlerin önce toplanır, sonra birlikte yürür ve aynı anda vurur. İlk 10 saniye hasarları %20 fazladır.</p>`;
+  } else desk = `<button class="go wide" data-act="plan">${icon('map', 22)} Yeni harekât planla</button><p class="empty">Bir harekâtta askerlerin önce toplanır, sonra birlikte yürür ve aynı anda vurur. Hücumda her asker, ilk vuruşundan sonra ${CFG.tactics.surgeSeconds} saniye boyunca %${Math.round((CFG.tactics.surge - 1) * 100)} fazla hasar verir.</p>`;
   return `${head('Harekât masası', 'map')}<div class="body">${desk}${mine.length ? `<h4>Süren harekâtlar</h4>${mine.map((o) => active(m, o)).join('')}` : ''}</div>`;
 }
 

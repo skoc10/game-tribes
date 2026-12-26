@@ -170,5 +170,10 @@ export class Stage {
 
   render(): void { this.renderer.render(this.scene, this.camera); }
 
-  dispose(): void { window.removeEventListener('resize', this.resize); this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove(); }
+  dispose(): void {
+    window.removeEventListener('resize', this.resize);
+    // Models are shared between matches; letting go of them here keeps them from holding on to this renderer.
+    this.scene.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove();
+  }
 }

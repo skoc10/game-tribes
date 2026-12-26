@@ -1,16 +1,16 @@
 import { clsOf, isFighter } from './combat';
 import { walkable } from './path';
+import { canForm } from './tactics';
 import type { Form, Game, Unit } from './types';
 
 /** Who stands where in the ranks: melee in front, riders behind them, archers at the back. */
 const RANK: Record<string, number> = { hero: 0, infantry: 0, cavalry: 1, archer: 2 };
-const WEDGE_RANK: Record<string, number> = { hero: 0, cavalry: 0, infantry: 1, archer: 2 };
 const MAX_WIDTH = 8;
 
-/** The formation most of the group is in; ties go to the plain line. */
+/** The formation most of those who can take part are in; ties go to the plain line. */
 export function commonForm(units: Unit[]): Form {
   const n: Record<Form, number> = { line: 0, wedge: 0, shield: 0, loose: 0 };
-  for (const u of units) if (isFighter(u)) n[u.form]++;
+  for (const u of units) if (isFighter(u) && canForm(u.form, clsOf(u))) n[u.form]++;
   let best: Form = 'line';
   for (const f of ['wedge', 'shield', 'loose'] as const) if (n[f] > n[best]) best = f;
   return best;
@@ -20,20 +20,21 @@ export function commonForm(units: Unit[]): Form {
 export function slots(form: Form, count: number): [number, number][] {
   const out: [number, number][] = [], want = count * 2 + 12;
   const side = (k: number) => (k % 2 === 1 ? (k + 1) / 2 : -k / 2);
+  const abreast = Math.min(MAX_WIDTH, Math.max(2, Math.ceil(Math.sqrt(count * 2))));
+  // Every shape is as wide as it can be: a deep one would reach the enemy one soldier at a time.
   if (form === 'wedge') {
-    // One at the point, three behind, then five: each rank reaches one further out on both sides.
-    for (let row = 0; out.length < want; row++) for (let k = 0; k <= row * 2; k++) out.push([row, side(k)]);
+    // A blunt arrowhead: the ranks of a line, with the wings drawn back.
+    for (let row = 0; out.length < want; row++) for (let k = 0; k < abreast; k++) out.push([row + Math.floor(Math.abs(side(k)) / 2), side(k)]);
   } else if (form === 'shield') {
     // Shallow and wide: two closed ranks in front, everyone else directly behind them.
     const width = Math.max(3, Math.ceil(count / 2.5));
     for (let row = 0; out.length < want; row++) for (let k = 0; k < width; k++) out.push([row, side(k)]);
   } else if (form === 'loose') {
-    // Every other tile, each rank shifted, so no two stand side by side.
-    const width = Math.max(2, Math.ceil(Math.sqrt(count)));
-    for (let row = 0; out.length < want; row++) for (let k = 0; k < width; k++) out.push([row * 2, side(k) * 2 + (row % 2)]);
+    // A chequerboard: every other tile, each rank shifted, so no two stand side by side.
+    const width = Math.min(MAX_WIDTH, Math.max(2, Math.ceil(Math.sqrt(count * 1.5))));
+    for (let row = 0; out.length < want; row++) for (let k = 0; k < width; k++) out.push([row, side(k) * 2 + (row % 2)]);
   } else {
-    const width = Math.min(MAX_WIDTH, Math.max(2, Math.ceil(Math.sqrt(count * 2))));
-    for (let row = 0; out.length < want; row++) for (let k = 0; k < width; k++) out.push([row, side(k)]);
+    for (let row = 0; out.length < want; row++) for (let k = 0; k < abreast; k++) out.push([row, side(k)]);
   }
   return out;
 }
@@ -41,25 +42,28 @@ export function slots(form: Form, count: number): [number, number][] {
 /**
  * Destination tiles for a group ordered to one point: ranks facing the direction of travel,
  * one unit per tile, the front rank on the point itself. Tiles that cannot be stood on are skipped.
+ * With `face` the group looks that way instead, and its middle comes to stand on the point.
  */
-export function formation(s: Game, units: Unit[], x: number, y: number): Map<number, { x: number; y: number }> {
+export function formation(s: Game, units: Unit[], x: number, y: number, face?: { x: number; y: number }): Map<number, { x: number; y: number }> {
   const out = new Map<number, { x: number; y: number }>();
   if (units.length < 2) { for (const u of units) out.set(u.id, { x, y }); return out; }
   let cx = 0, cy = 0;
   for (const u of units) { cx += u.x; cy += u.y; }
   const dx = x - cx / units.length, dy = y - cy / units.length;
   // Facing snaps to the grid, so ranks are straight lines of tiles.
-  const fx = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 1 : -1) : 0;
-  const fy = fx === 0 ? (dy >= 0 ? 1 : -1) : 0;
+  const fx = face ? face.x : Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 1 : -1) : 0;
+  const fy = face ? face.y : fx === 0 ? (dy >= 0 ? 1 : -1) : 0;
   // A point on a tile boundary (the relic sits on a corner) has no tile of its own. Anchor on the
   // side the ranks grow towards, so armies arriving from opposite sides get mirror-image blocks.
   const anchor = (v: number, grow: number) => (Number.isInteger(v) && grow < 0 ? v - 1 : Math.floor(v));
-  const tx = anchor(x, fx !== 0 ? -fx : -fy), ty = anchor(y, fy !== 0 ? -fy : fx);
+  let tx = anchor(x, fx !== 0 ? -fx : -fy), ty = anchor(y, fy !== 0 ? -fy : fx);
   const width = Math.min(MAX_WIDTH, Math.max(2, Math.ceil(Math.sqrt(units.length * 2))));
   const form = commonForm(units);
-  // In a wedge the riders and the hero form the point; everywhere else infantry leads.
-  const rank = form === 'wedge' ? WEDGE_RANK : RANK;
-  const sorted = units.slice().sort((a, b) => (rank[clsOf(a)] ?? 3) - (rank[clsOf(b)] ?? 3) || a.id - b.id);
+  if (face) {
+    const used = slots(form, units.length).slice(0, units.length), row = used.reduce((n, p) => n + p[0], 0) / used.length, col = used.reduce((n, p) => n + p[1], 0) / used.length;
+    tx = Math.round(x - 0.5 + fx * row + fy * col); ty = Math.round(y - 0.5 + fy * row - fx * col);
+  }
+  const sorted = units.slice().sort((a, b) => (RANK[clsOf(a)] ?? 3) - (RANK[clsOf(b)] ?? 3) || a.id - b.id);
   let next = 0;
   if (form !== 'line') {
     for (const [row, col] of slots(form, units.length)) {

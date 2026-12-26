@@ -1,5 +1,6 @@
 import { clsOf, isFighter } from '../sim/combat';
-import { BUILDINGS, UNITS } from '../sim/data';
+import { BUILDINGS, CFG, UNITS } from '../sim/data';
+import { isVisible } from '../sim/fog';
 import { forecast, type Forecast } from '../sim/forecast';
 import { unitById } from '../sim/state';
 import type { Form, Game, Unit } from '../sim/types';
@@ -96,8 +97,12 @@ export class Battles {
 
   private near(b: Battle, owner: number): Unit[] { return this.s.units.filter((u) => u.owner === owner && (isFighter(u) || (owner < 0)) && Math.hypot(u.x - b.x, u.y - b.y) < NEAR); }
 
+  /** The match is decided: every fight still going on ends with it. */
+  finish(): void { for (const b of this.active) this.close(b); }
+
   private count(b: Battle): void {
-    const us = this.near(b, this.me), them = this.near(b, b.foe);
+    // The panel knows no more than the player does: whoever stands in the fog is not counted.
+    const us = this.near(b, this.me), them = this.near(b, b.foe).filter((u) => isVisible(this.s, this.me, u.x, u.y));
     for (const [x, list] of [[b.mine, us], [b.theirs, them]] as const) {
       x.now = list.length;
       // Only those who are in the thick of it count as taking part.
@@ -112,8 +117,10 @@ export class Battles {
     b.end = b.last;
     const mine = lostOf(b.mine), theirs = lostOf(b.theirs), cost = (x: Side) => [...x.lost].reduce((n, [c, k]) => n + worth(c) * k, 0) + x.razed.length * 150;
     const a = cost(b.mine), c = cost(b.theirs);
-    if (b.theirs.now === 0 && b.mine.now > 0 && theirs > 0) b.outcome = 'won';
-    else if (b.mine.now === 0 && b.theirs.now > 0 && mine > 0) b.outcome = 'lost';
+    // Who held the field is settled by who is really there, seen or not: nobody sees a field they have left.
+    const left = this.near(b, b.foe).length;
+    if (left === 0 && b.mine.now > 0 && theirs > 0) b.outcome = 'won';
+    else if (b.mine.now === 0 && left > 0 && mine > 0) b.outcome = 'lost';
     else if (c > a * 1.4) b.outcome = b.place === 'Üssün' ? 'held' : 'won';
     else if (a > c * 1.4) b.outcome = 'lost';
     else b.outcome = 'even';
@@ -134,9 +141,9 @@ export class Battles {
     const m = b.mine.peak, t = b.theirs.peak;
     if (m >= t * 1.3 && t > 0) add(Math.min(1.1, m / t - 0.8), 'pop', true, `Sayıca üstündün: ${m} askere karşı ${t}.`);
     if (t >= m * 1.3 && m > 0) add(Math.min(1.1, t / m - 0.8), 'pop', false, `Sayıca azdın: ${m} askere karşı ${t}.`);
-    const FORM_TEXT: Record<string, string> = { wedge: 'Kama düzenin vuruşlarını güçlendirdi (+%15).', shield: 'Kalkan duvarın aldığın hasarı azalttı.', loose: 'Dağınık düzen okların etkisini düşürdü.', line: '' };
+    const FORM_TEXT: Record<string, string> = { wedge: `Kama düzenin vuruşlarını güçlendirdi (+%${Math.round((CFG.tactics.forms.wedge.dealt - 1) * 100)}).`, shield: 'Kalkan duvarın aldığın hasarı azalttı.', loose: 'Dağınık düzen okların etkisini düşürdü.', line: '' };
     for (const [f, d] of b.mine.forms) add(d > 20 ? 0.55 : 0, f === 'shield' ? 'shieldform' : f, true, FORM_TEXT[f]);
-    if (b.surge) add(0.75, 'pincer', true, 'Harekât düzenli vurdu: ilk saniyelerde hasarın %20 arttı.');
+    if (b.surge) add(0.75, 'pincer', true, `Harekât düzenli vurdu: ilk saniyelerde hasarın %${Math.round((CFG.tactics.surge - 1) * 100)} arttı.`);
     const hero = [...b.mine.men.values()].includes('hero');
     if (hero) add(b.mine.lost.has('hero') ? 0.5 : 0.35, 'crown', !b.mine.lost.has('hero'), b.mine.lost.has('hero') ? 'Kahramanın düştü; bir süre onsuz kalacaksın.' : 'Kahramanın da savaştı.');
     if (b.mine.razed.length) add(0.9, 'torch', false, `Yıkılan binan: ${b.mine.razed.map((r) => BUILDINGS[r].name).join(', ')}.`);

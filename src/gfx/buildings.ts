@@ -472,8 +472,12 @@ export function buildingModel(type: string, race: RaceId, age: number, team: num
   return out;
 }
 
-/** What stands around a building while it goes up: pegs and rope, timber, poles, ladders and a hoist. */
-export function siteModel(size: number, height: number, team: number): { pegs: THREE.BufferGeometry; scaffold: THREE.BufferGeometry; pile: THREE.BufferGeometry } {
+export interface SiteModel { pegs: THREE.BufferGeometry; scaffold: THREE.BufferGeometry; pile: THREE.BufferGeometry }
+const sites = new Map<string, SiteModel>();
+/** What stands around a building while it goes up: pegs and rope, timber, poles, ladders and a hoist. Built once and shared. */
+export function siteModel(size: number, height: number, team: number): SiteModel {
+  const key = `${size}:${height.toFixed(2)}:${team}`, had = sites.get(key);
+  if (had) return had;
   const half = size / 2 - 0.08, wood = 0xc49a5e, rope = 0xe2d2a6;
   const pegs = new Shape(3), s = new Shape(4), pile = new Shape(5);
   pegs.block(size - 0.25, 0.05, size - 0.25, 0x77532f, { y: -0.035, grain: 0.1 });
@@ -492,11 +496,16 @@ export function siteModel(size: number, height: number, team: number): { pegs: T
   s.post(0.035, 0.045, H + 0.6, 6, darker(wood, 0.2), { x: -half, z: -half }).bar([-half, H + 0.5, -half], [-half * 0.1, H + 0.62, -half * 0.1], 0.026, darker(wood, 0.2)).bar([-half * 0.15, H + 0.6, -half * 0.15], [-half * 0.15, H * 0.62, -half * 0.15], 0.008, rope, {}, 4).block(0.2, 0.14, 0.2, 0xa8a090, { x: -half * 0.15, y: H * 0.5, z: -half * 0.15, grain: 0.1 });
   logs(pile, -half * 0.55, half + 0.22, HALF, 4, 0.6);
   for (let i = 0; i < 9; i++) pile.block(0.16, 0.09, 0.11, 0xaaa393, { x: half * 0.72 + (i % 3) * 0.12 - 0.1, y: Math.floor(i / 6) * 0.09, z: half + 0.16 + (Math.floor(i / 3) % 2) * 0.13, ry: (i % 2) * 0.1, grain: 0.1 });
-  return { pegs: pegs.build(), scaffold: s.build(), pile: pile.build() };
+  const out = { pegs: pegs.build(), scaffold: s.build(), pile: pile.build() };
+  sites.set(key, out);
+  return out;
 }
 
-/** What is left after a building has come down. */
+const rubble = new Map<number, THREE.BufferGeometry>();
+/** What is left after a building has come down. Built once and shared. */
 export function rubbleModel(size: number): THREE.BufferGeometry {
+  const had = rubble.get(size);
+  if (had) return had;
   const s = new Shape(size * 7), half = size / 2;
   s.disc(half * 0.95, 0x4a3b2e, { y: 0.02, grain: 0.1 }, 12);
   for (let i = 0; i < size * 16; i++) {
@@ -504,5 +513,7 @@ export function rubbleModel(size: number): THREE.BufferGeometry {
     if (i % 3) s.box(k * 1.4, k, k, i % 2 ? 0x8d877b : 0x6e685f, { x: Math.cos(a) * r, y: k * 0.3 + (half - r) * 0.12, z: Math.sin(a) * r, rx: s.rnd() * 2, ry: s.rnd() * 3, grain: 0.16 });
     else s.box(0.05, 0.05, 0.4 + s.rnd() * 0.5, 0x33271e, { x: Math.cos(a) * r, y: 0.1 + (half - r) * 0.12, z: Math.sin(a) * r, rx: (s.rnd() - 0.5) * 0.9, ry: s.rnd() * 3, grain: 0.1 });
   }
-  return s.build();
+  const out = s.build();
+  rubble.set(size, out);
+  return out;
 }

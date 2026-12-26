@@ -1,6 +1,6 @@
 import { clsOf, isFighter, maxHp, multiplier, rangeOf } from './combat';
 import { CFG, RACES, UNITS } from './data';
-import { CFG_FORMS } from './tactics';
+import { CFG_FORMS, canForm } from './tactics';
 import type { Form, Game, Unit } from './types';
 
 interface Squad { cls: string; hp: number; each: number; damage: number; armor: number; ranged: boolean; form: Form }
@@ -18,10 +18,10 @@ function squads(s: Game, units: Unit[]): Squad[] {
   const by = new Map<string, Squad>();
   for (const u of units) {
     if (!isFighter(u)) continue;
-    const p = u.owner >= 0 ? s.players[u.owner] : undefined, cls = clsOf(u), key = `${cls}:${u.scale}:${u.form}`;
+    const p = u.owner >= 0 ? s.players[u.owner] : undefined, cls = clsOf(u), form = canForm(u.form, cls) ? u.form : 'line', key = `${cls}:${u.scale}:${form}`;
     let q = by.get(key);
     if (!q) by.set(key, q = {
-      cls, hp: 0, each: maxHp(u), form: u.form, ranged: rangeOf(s, u) > 0,
+      cls, hp: 0, each: maxHp(u), form, ranged: rangeOf(s, u) > 0,
       damage: UNITS[u.type].damage * u.scale + (p?.upgrades.includes('weapon1') ? 1 : 0),
       armor: (p?.upgrades.includes('armor1') ? 1 : 0) + (p && cls === 'infantry' ? RACES[p.race].infantryArmor : 0),
     });

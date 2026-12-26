@@ -4,6 +4,7 @@ import { BUILDINGS, CFG, RACES, TECHS, UNITS, canAfford, techCost, unitCost } fr
 import { commonForm } from '../sim/formation';
 import { inPeace } from '../sim/relations';
 import { relicCountdown } from '../sim/rules';
+import { canForm } from '../sim/tactics';
 import { buildingById, idleVillagers, popCap, popUsed, unitById } from '../sim/state';
 import { T_BUSH, T_CRYSTAL, T_TREE, type Building, type Cost, type Form, type Game, type Stance, type Unit } from '../sim/types';
 import { faceShot, houseShot, unitShot } from '../gfx/portrait';
@@ -92,8 +93,8 @@ export function bottomHtml(m: Match): string {
 }
 
 function buildingHtml(m: Match, b: Building): string {
-  const s = m.s, def = BUILDINGS[b.type], owner = s.players[b.owner], mine = b.owner === m.me, p = s.players[m.me], done = b.progress >= 1;
-  const head = `<div class="who"><img class="shot" src="${houseShot(b.type, owner.race, owner.age, HEX[b.owner])}" alt=""><div class="facts"><h3 style="--c:${CSS[b.owner]}">${def.name}</h3><small>${mine ? PURPOSE[b.type] : esc(owner.name)}</small>${hpBar(b.hp / b.maxHp)}<small class="num">${Math.ceil(b.hp)} / ${b.maxHp} can</small></div></div>`;
+  const s = m.s, def = BUILDINGS[b.type], owner = s.players[b.owner], mine = b.owner === m.me, p = s.players[m.me], done = b.progress >= 1, { hp } = m.world.known(b);
+  const head = `<div class="who"><img class="shot" src="${houseShot(b.type, owner.race, owner.age, HEX[b.owner])}" alt=""><div class="facts"><h3 style="--c:${CSS[b.owner]}">${def.name}</h3><small>${mine ? PURPOSE[b.type] : esc(owner.name)}</small>${hpBar(hp / b.maxHp)}<small class="num">${Math.ceil(hp)} / ${b.maxHp} can</small></div></div>`;
   if (!mine) return head;
   if (!done) return head + `<div class="work"><b>İnşaat %${Math.floor(b.progress * 100)}</b>${bar(b.progress, 'gold')}<small>${s.units.filter((u) => u.owner === m.me && u.order.kind === 'build' && u.order.building === b.id).length} köylü çalışıyor. Daha çok köylü daha çabuk bitirir.</small></div>${cards([{ act: 'cancel', ic: 'close', name: 'İptal', foot: 'kaynak geri gelir', tip: tip('İnşaatı iptal et', 'Harcadığın kaynağın tamamı geri gelir.') }])}`;
   const list: Card[] = def.trains.map((u) => ({ act: `train:${u}`, img: unitShot(p.race, UNITS[u].cls, HEX[m.me]), name: UNITS[u].name, foot: costHtml(unitCost(p, u), p.res), cls: canAfford(p, unitCost(p, u)) ? '' : 'poor', tip: tip(UNITS[u].name, `${BEATS[u]} Can ${UNITS[u].hp}, hasar ${UNITS[u].damage}${UNITS[u].range ? `, menzil ${UNITS[u].range + RACES[p.race].archerRange}` : ''}.`, `${UNITS[u].trainTime} saniyede yetişir · ${UNITS[u].pop} nüfus`) }));
@@ -134,9 +135,9 @@ function unitsHtml(m: Match, units: Unit[]): string {
 /** Stance, formation and the way to the planning table. */
 function tacticsHtml(m: Match, army: Unit[]): string {
   const st = army.every((u) => u.stance === army[0].stance) ? army[0].stance : null, fm = army.every((u) => u.form === army[0].form) ? commonForm(army) : null;
-  const men = army.filter((u) => u.type !== 'hero').length, on = army.filter((u) => u.inForm).length;
+  const men = army.filter((u) => u.type !== 'hero').length, on = army.filter((u) => u.inForm).length, able = army.filter((u) => canForm(u.form, clsOf(u))).length;
   return `<div class="tactics"><div><h4>Duruş</h4><div class="seg">${(Object.keys(STANCE) as Stance[]).map((k) => `<button class="${st === k ? 'on' : ''}" data-act="stance:${k}" ${tip(STANCE[k].name, STANCE[k].text)}>${icon(STANCE[k].icon, 22)}<span>${STANCE[k].name}</span></button>`).join('')}</div></div>
-    <div><h4>Düzen${fm && fm !== 'line' ? ` <em>${on ? `etkin: ${on}/${army.length}` : 'askerler toplanınca etkinleşir'}</em>` : ''}</h4><div class="seg">${(Object.keys(FORM) as Form[]).map((k) => `<button class="${fm === k ? 'on' : ''}" data-act="form:${k}" ${tip(FORM[k].name, FORM[k].text, `Ne zaman: ${FORM[k].use}${k === 'line' ? '' : k === 'loose' ? ' Askerler aralıklı durunca işler.' : ' En az dört asker yan yana durunca işler.'}`)}>${icon(FORM[k].icon, 22)}<span>${FORM[k].name}</span></button>`).join('')}</div></div>
+    <div><h4>Düzen${fm && fm !== 'line' ? ` <em>${on ? `etkin: ${on}/${able}` : 'askerler toplanınca etkinleşir'}</em>` : ''}</h4><div class="seg">${(Object.keys(FORM) as Form[]).map((k) => `<button class="${fm === k ? 'on' : ''}" data-act="form:${k}" ${tip(FORM[k].name, FORM[k].text, `Ne zaman: ${FORM[k].use}${k === 'line' ? '' : k === 'loose' ? ' Askerler aralıklı durunca işler.' : ' En az dört asker yan yana durunca işler.'}`)}>${icon(FORM[k].icon, 22)}<span>${FORM[k].name}</span></button>`).join('')}</div></div>
     <div class="go"><button class="big" data-act="plan" ${tip('Harekât planla', 'Hedefi ve yolu haritada görerek birlikte hareket et.', men < CFG.ops.minUnits ? `En az ${CFG.ops.minUnits} asker gerekir.` : 'Kısayol: G')}>${icon('map', 24)}<span>Harekât</span></button><button data-act="halt" ${tip('Dur', 'Oldukları yerde dururlar.', 'Kısayol: X')}>${icon('stop', 20)}</button></div></div>`;
 }
 

@@ -34,9 +34,12 @@ export class Shell {
 
   constructor(private m: Match) {
     this.banner.setAttribute('role', 'status'); this.toasts.setAttribute('aria-live', 'polite');
+    // The panels are redrawn while the finger is down; a press only counts for the button it began on.
+    let pressed: string | undefined;
+    this.root.addEventListener('pointerdown', (e) => { pressed = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act; });
     this.root.addEventListener('click', (e) => {
       const b = (e.target as Element).closest<HTMLElement>('[data-act]');
-      if (!b) return;
+      if (!b || (e.detail > 0 && b.dataset.act !== pressed)) return;
       // A clicked button must not keep the keyboard, or the space bar would press it again.
       if (e.detail > 0) b.blur();
       const [act, ...arg] = b.dataset.act!.split(':');

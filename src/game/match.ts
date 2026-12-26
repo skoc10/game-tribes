@@ -43,7 +43,9 @@ export class Match {
   private input: Input;
   private minimap: Minimap;
 
-  paused = false; speed = 1;
+  /** The player's own pause, and the one that comes with drawing up a plan. An open question or menu stops the clock by itself. */
+  private stopped = false; private thinking = false; speed = 1;
+  get paused(): boolean { return this.stopped || this.thinking || !!this.ask || this.menuOpen; }
   selUnits: number[] = []; selBuilding = 0; placing: string | null = null;
   drawer: '' | 'diplomacy' | 'ops' | 'battles' = ''; openRival = -1; openReport = 0;
   plan: Plan | null = null;
@@ -56,8 +58,6 @@ export class Match {
   private seenEvents = 0; private alerts = new Map<string, number>();
   private hpBefore = new Map<number, number>();
   private ties: string[];
-  /** Whether to run again when a window that stopped the game is closed. */
-  private resume = false;
   private slow = { sum: 0, n: 0, bad: 0, before: 0 };
 
   constructor(host: HTMLElement, readonly options: GameOptions, readonly sound: Sound, private leave: (again: GameOptions | null) => void) {
@@ -86,7 +86,7 @@ export class Match {
     this.raf = requestAnimationFrame(this.loop);
   }
 
-  dispose(): void { cancelAnimationFrame(this.raf); this.input.dispose(); this.shell.dispose(); this.world.dispose(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  dispose(): void { cancelAnimationFrame(this.raf); this.sound.heat = 0; this.input.dispose(); this.shell.dispose(); this.world.dispose(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
 
   /** Something the player sees has changed: draw the interface on the next frame instead of the next tenth of a second. */
   touch(): void { this.dirty = true; }
@@ -113,7 +113,13 @@ export class Match {
   tick(seconds: number): void {
     if (!this.paused) {
       this.acc += seconds * this.speed;
-      while (this.acc >= DT) { step(this.s); this.world.feel(); this.battles.watch(); this.chron.watch(); this.acc -= DT; }
+      while (this.acc >= DT && this.s.winner < 0) {
+        step(this.s); this.world.feel(); this.battles.watch(); this.chron.watch(); this.acc -= DT;
+        // The last fight has no quiet spell after it, so its report is written here.
+        if (this.s.winner >= 0) this.battles.finish();
+      }
+      // Once it is decided nothing moves any more; without this the last blows would be played over and over.
+      if (this.s.winner >= 0) this.acc = DT;
     }
     this.hear();
     if (!this.paused && performance.now() >= this.nextWatch) { this.nextWatch = performance.now() + 1000; this.watch(); }
@@ -259,10 +265,7 @@ export class Match {
     });
   }
 
-  private question(a: Ask): void { this.hold(); this.ask = a; this.touch(); }
-  /** Stops the clock while a window needs an answer. */
-  private hold(): void { if (!this.ask && !this.menuOpen && !this.plan) { this.resume = !this.paused; } this.paused = true; }
-  private unhold(): void { if (!this.ask && !this.menuOpen && !this.plan && this.resume) { this.paused = false; this.resume = false; } }
+  private question(a: Ask): void { this.ask = a; this.touch(); }
 
   select(ids: number[], add = false): void {
     this.selUnits = add ? [...new Set([...this.selUnits, ...ids])] : ids; this.selBuilding = 0; this.placing = null;
@@ -277,13 +280,13 @@ export class Match {
     if (this.plan) return;
     const chosen = this.selUnits.filter((id) => { const u = unitById(this.s, id); return u && isFighter(u); });
     // Planning is thinking time; only the hardest level keeps the clock running.
-    if (this.s.difficulty !== 'komutan') this.hold(); else this.resume = false;
+    this.thinking = this.s.difficulty !== 'komutan';
     this.plan = { kind: 'assault', units: chosen.length ? chosen : this.army().filter((id) => !unitById(this.s, id)!.op), target: null, loss: 0.5, view: null };
     this.drawer = 'ops'; this.placing = null; this.selBuilding = 0; this.sound.play('page');
   }
   /** The order is given: put the map away and watch them go. */
   private march(units: number[]): void { this.sound.play('horn'); this.closePlan(); this.drawer = ''; this.select(units); this.focus(units); }
-  private closePlan(): void { if (!this.plan) return; this.plan = null; this.unhold(); this.touch(); }
+  private closePlan(): void { if (!this.plan) return; this.plan = null; this.thinking = false; this.touch(); }
 
   pref(k: string, on: boolean): void { prefs.set(k, on); if (k === 'edge') this.edge = on; if (k === 'guide') this.guideOn = on; this.touch(); }
 
@@ -295,9 +298,9 @@ export class Match {
         if (this.ask) return this.act('no', ''); if (this.menuOpen) return this.act('menu', ''); if (this.resultOpen) return this.act('look0', '');
         if (this.placing) this.placing = null; else if (this.plan) this.act('planoff', ''); else if (this.drawer) this.drawer = ''; else this.select([]);
         return;
-      case 'pause': this.paused = !this.paused; this.resume = false; return;
-      case 'speed': this.speed = n; this.paused = false; this.resume = false; return;
-      case 'menu': if (this.menuOpen) { this.menuOpen = false; this.unhold(); } else { this.hold(); this.menuOpen = true; } return;
+      case 'pause': this.stopped = !this.paused; this.thinking = false; return;
+      case 'speed': this.speed = n; this.stopped = this.thinking = false; return;
+      case 'menu': this.menuOpen = !this.menuOpen; return;
       case 'quality': prefs.set('quality', arg); st.setQuality(arg as Quality); return;
       case 'idle': {
         const idle = idleVillagers(s, me); if (!idle.length) { this.shell.toast('Bütün köylülerin çalışıyor.', 'check', 'good'); return; }
@@ -320,7 +323,7 @@ export class Match {
       case 'ageTop': { const tc = s.buildings.find((b) => b.owner === me && b.type === 'towncenter' && b.progress >= 1); if (!tc) this.shell.toast('Önce Ana Merkez gerekli.', 'close', 'bad'); else if (this.cmd({ type: 'ageUp', building: tc.id })) this.sound.play('chime'); return; }
       case 'research': this.cmd({ type: 'research', building: this.selBuilding, tech: arg }); return;
       case 'cancel': this.cmd({ type: 'cancel', building: this.selBuilding }); return;
-      case 'build': this.placing = arg; this.plan = null; return;
+      case 'build': this.closePlan(); this.placing = arg; return;
       case 'locked': this.shell.toast('Bu bina Kale Çağı\'nda açılır. Üstteki Kale Çağı düğmesine bak.', 'lock'); return;
       case 'explore': if (this.cmd({ type: 'explore', units: this.selUnits })) this.shell.toast('İzci yola çıktı.', 'compass', 'good'); return;
       case 'stance': this.cmd({ type: 'stance', units: this.selUnits, stance: arg as Stance }); return;
@@ -354,7 +357,11 @@ export class Match {
       case 'recall': this.cmd({ type: 'recall', op: n }); return;
       case 'opsee': case 'opsel': { const o = s.ops.find((x) => x.id === n); if (o) { const ids = o.wings.flatMap((x) => x.units); if (a === 'opsel') this.select(ids); this.focus(o.wings[0]?.units ?? ids); } return; }
       // Battles
-      case 'report': this.openReport = this.openReport === n ? -1 : n; return;
+      case 'report': {
+        // The newest report stands open until another one is chosen.
+        const open = this.openReport || this.battles.list.filter((b) => b.outcome).at(-1)?.id;
+        this.openReport = open === n ? -1 : n; return;
+      }
       case 'look': { const b = this.battles.list.find((x) => x.id === n); if (b) { st.jump(b.x, b.y, 11); this.minimap.ping(b.x, b.y, 'red'); } return; }
       case 'retreat': {
         const b = this.battles.list.find((x) => x.id === n), h = s.bases[me], dx = Math.sign(s.center.x - h.x), dy = Math.sign(s.center.y - h.y);
@@ -368,8 +375,8 @@ export class Match {
       case 'advice': this.hint = this.guide.hint(true) ?? { id: 'none', icon: 'check', text: 'Şu an acil bir şey görmüyorum. Sıradaki hedefin ne: büyümek mi, savunmak mı, anlaşmak mı?' }; this.hintUntil = performance.now() + 15000; return;
       case 'show': return this.point(arg);
       // Windows
-      case 'yes': { const q = this.ask; this.ask = null; this.unhold(); q?.run(); return; }
-      case 'no': this.ask = null; this.unhold(); return;
+      case 'yes': { const q = this.ask; this.ask = null; q?.run(); return; }
+      case 'no': this.ask = null; return;
       case 'askleave': this.menuOpen = false; this.ask = { icon: 'back', title: 'Maçtan çık', text: 'Bu maç kaydedilmez. Ana menüye dönmek istiyor musun?', yes: 'Maçtan çık', run: () => this.leave(null) }; return;
       case 'leave': this.leave(null); return;
       case 'again': this.leave(this.options); return;
@@ -425,7 +432,7 @@ export class Match {
         case 'eliminated': this.announce(e.text, 'grey', 'flag'); n.play('sad'); c.note(e.time, 'flag', 'mid', e.text); break;
         case 'lost': this.shell.toast(e.text, 'torch', 'bad'); if (at) this.minimap.ping(at.x, at.y, 'red'); c.note(e.time, 'torch', 'bad', e.text); break;
         case 'hero': this.shell.toast(e.text, 'crown', 'bad'); c.note(e.time, 'crown', 'bad', 'Kahramanın yenildi.'); break;
-        case 'op': this.shell.toast(e.text, 'map'); if (/ele geçirildi/.test(e.text)) c.note(e.time, 'flag', 'good', e.text); break;
+        case 'op': this.shell.toast(e.text, 'map'); if (/ele geçirildi|alan bizim|vurduk/.test(e.text)) c.note(e.time, 'flag', 'good', e.text); break;
         // Reasons live in the diplomacy screen; with it closed they still have to reach the player.
         case 'why': if (this.drawer !== 'diplomacy') this.shell.toast(e.text, 'why'); break;
         default: this.shell.toast(e.text);
@@ -445,7 +452,7 @@ export class Match {
     if (!this.over && (s.winner >= 0 || !s.players[me].alive)) {
       this.over = true;
       const won = s.winner === me || s.coWinner === me;
-      n.play(won ? 'win' : 'sad'); this.plan = null; this.placing = null; this.ask = null; this.menuOpen = false;
+      n.play(won ? 'win' : 'sad'); this.closePlan(); this.placing = null; this.ask = null; this.menuOpen = false;
       setTimeout(() => { this.resultOpen = true; this.touch(); }, 2200);
     }
   }

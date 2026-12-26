@@ -1,3 +1,4 @@
+import { CFG_FORMS } from '../sim/tactics';
 import type { Form, OpKind, OpPhase, Personality, RaceId, Stance } from '../sim/types';
 
 export interface People { title: string; text: string; perks: [string, string][]; leader: string; advisor: string; note?: string }
@@ -18,17 +19,18 @@ export const STANCE: Record<Stance, { name: string; icon: string; text: string }
   defend: { name: 'Savun', icon: 'defend', text: 'Yakınına gelenle dövüşür, sonra yerine döner.' },
   hold: { name: 'Yerini koru', icon: 'hold', text: 'Kıpırdamaz; yalnızca menziline girene vurur.' },
 };
+const F = CFG_FORMS, pc = (v: number): string => (v > 1 ? `+%${Math.round((v - 1) * 100)}` : `−%${Math.round((1 - v) * 100)}`);
 export const FORM: Record<Form, { name: string; icon: string; text: string; use: string }> = {
   line: { name: 'Saf', icon: 'line', text: 'Etkisi yok: ne artı ne eksi.', use: 'Emin olmadığında.' },
-  wedge: { name: 'Kama', icon: 'wedge', text: 'Verdiği hasar +%15, hız +%5; aldığı hasar +%10.', use: 'Çabuk bitirmek istediğinde.' },
-  shield: { name: 'Kalkan duvarı', icon: 'shieldform', text: 'Oklardan aldığı hasar −%40, yakın dövüşten −%15; verdiği hasar −%15, hız −%25.', use: 'Okçulara karşı ya da bir yeri tutarken.' },
-  loose: { name: 'Dağınık', icon: 'loose', text: 'Oklardan aldığı hasar −%30; yakın dövüşten aldığı hasar +%15.', use: 'Okçuların üstüne yürürken.' },
+  wedge: { name: 'Kama', icon: 'wedge', text: `Verdiği hasar ${pc(F.wedge.dealt)}; oklardan aldığı hasar ${pc(F.wedge.takenRanged)}. Okçular katılmaz.`, use: 'Yakın dövüşte, karşında az okçu varken.' },
+  shield: { name: 'Kalkan duvarı', icon: 'shieldform', text: `Oklardan aldığı hasar ${pc(F.shield.takenRanged)}, yakın dövüşten ${pc(F.shield.takenMelee)}; verdiği hasar ${pc(F.shield.dealt)}, hız ${pc(F.shield.speed)}. Yalnızca piyade ve kahraman kurar.`, use: 'Piyaden okçulara karşıyken.' },
+  loose: { name: 'Dağınık', icon: 'loose', text: `Oklardan aldığı hasar ${pc(F.loose.takenRanged)}; yakın dövüşten aldığı hasar ${pc(F.loose.takenMelee)}.`, use: 'Karşında çok okçu varken; süvari ve piyadeye karşı değil.' },
 };
 export const OP: Record<OpKind, { icon: string; text: string; use: string }> = {
   assault: { icon: 'assault', text: 'Toplanır, hep birlikte yürür ve aynı anda vurur.', use: 'Sayıca üstünken.' },
   pincer: { icon: 'pincer', text: 'Ordu ikiye ayrılır, iki yandan aynı anda vurur.', use: 'Rakip bir yere yığılmışken.' },
   raid: { icon: 'raid', text: 'Dolanarak vurur, yarım dakika sonra geri döner.', use: 'Az askerle rahatsız etmek için.' },
-  siege: { icon: 'siege', text: 'Önce askerleri, sonra binaları hedef alır; Ana Merkez\'e yönelir.', use: 'Bir üssü yıkmak için.' },
+  siege: { icon: 'siege', text: 'Önce askerlerle, sonra binalarla uğraşır; hedefe en yakın binadan başlar.', use: 'Bir üssü yıkmak için.' },
   defend: { icon: 'defendop', text: 'Hedefe yerleşir, gelenle dövüşür, yerine döner.', use: 'Harabe ya da üssün için.' },
   patrol: { icon: 'patrol', text: 'İki nokta arasında gider gelir.', use: 'Geleni erken görmek için.' },
 };

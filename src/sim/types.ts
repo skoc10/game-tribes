@@ -59,8 +59,8 @@ export interface Unit {
   op: number;
   /** Speed limit while marching with others, 0 for none. */
   pace: number;
-  /** Until when this unit has the momentum of a coordinated charge. */
-  surgeUntil: number;
+  /** Momentum of a coordinated charge: ready from the signal, and from the first blow it lasts until surgeUntil. */
+  charge: boolean; surgeUntil: number;
 }
 
 /** attack: chase what comes near. defend: fight nearby, then return to the post. hold: never leave the spot. */
@@ -93,11 +93,13 @@ export interface Operation {
   /** Game time the current phase began, and the operation itself. */
   since: number; started: number;
   wings: Wing[];
-  /** Soldiers at the start, and the share of losses at which the rest turn back (0 = never). */
+  /** Soldiers at the start (scaled down when some are called away), and the share of losses at which the rest turn back (0 = never). */
   start: number; lossLimit: number;
   home: Point;
   /** Seconds since the last contact with an enemy around the target. */
   quiet: number;
+  /** How long the strike has gone without a blow (slower while walking), and whether there has been one at all. */
+  still: number; struck: boolean;
   result: '' | 'won' | 'lost' | 'stopped';
 }
 

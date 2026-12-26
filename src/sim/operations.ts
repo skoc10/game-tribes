@@ -1,7 +1,7 @@
 import { clsOf, isFighter } from './combat';
 import { setOrder } from './commands';
 import { BUILDINGS, CFG, DT, RACES, UNITS } from './data';
-import { openHostilities, type Answer } from './diplomacy';
+import { openHostilities, pactOf, type Answer } from './diplomacy';
 import { isExplored, isVisible } from './fog';
 import { formation } from './formation';
 import { walkable } from './path';
@@ -68,20 +68,24 @@ export function planRoutes(s: Game, kind: OpKind, units: Unit[], x: number, y: n
   return [{ units: ids(units), route: [at(0, 0), at(stop, 0), target], leg: 0 }];
 }
 
-/** The rival whose known buildings or visible soldiers are at a point, or -1. */
+/**
+ * The rival whose known buildings or visible soldiers are at a point, or -1. Someone we already fight comes
+ * before a neutral neighbour, and a partner comes last: helping an ally must not read as an attack on it.
+ */
 export function rivalAt(s: Game, player: number, x: number, y: number): number {
-  let best = -1, bestD = O.targetRadius;
+  let best = -1, bestRank = 9, bestD = 0;
+  const offer = (owner: number, d: number, walls: number): void => {
+    if (d >= O.targetRadius) return;
+    // Among people we are not fighting, land speaks before a soldier who happens to pass by.
+    const rank = s.war[player][owner] ? 0 : (pactOf(s, player, owner) ? 3 : 1) + (1 - walls);
+    if (rank < bestRank || (rank === bestRank && d < bestD)) { best = owner; bestRank = rank; bestD = d; }
+  };
   for (const b of s.buildings) {
-    if (b.owner === player) continue;
-    const half = BUILDINGS[b.type].size / 2, d = Math.hypot(b.tx + half - x, b.ty + half - y);
-    if (d < bestD && isExplored(s, player, b.tx + half, b.ty + half)) { best = b.owner; bestD = d; }
+    const half = BUILDINGS[b.type].size / 2;
+    if (b.owner !== player && isExplored(s, player, b.tx + half, b.ty + half)) offer(b.owner, Math.hypot(b.tx + half - x, b.ty + half - y), 1);
   }
-  if (best >= 0) return best;
-  for (const u of s.units) {
-    if (u.owner < 0 || u.owner === player || !isFighter(u) || !isVisible(s, player, u.x, u.y)) continue;
-    const d = Math.hypot(u.x - x, u.y - y);
-    if (d < bestD) { best = u.owner; bestD = d; }
-  }
+  for (const u of s.units)
+    if (u.owner >= 0 && u.owner !== player && isFighter(u) && isVisible(s, player, u.x, u.y)) offer(u.owner, Math.hypot(u.x - x, u.y - y), 0);
   return best;
 }
 
@@ -104,31 +108,32 @@ const say = (s: Game, op: Operation, text: string): void => log(s, op.owner, 'op
 function enter(s: Game, op: Operation, phase: OpPhase): void {
   op.phase = phase;
   op.since = s.time;
-  op.quiet = 0;
+  op.quiet = op.still = 0;
 }
 
-function release(u: Unit): void { u.op = 0; u.pace = 0; }
+function release(u: Unit): void { u.op = 0; u.pace = 0; u.charge = false; }
 
 /** Takes a unit out of its operation, because the player has given it another order. */
 export function detach(s: Game, u: Unit): void {
   if (!u.op) return;
   const op = s.ops.find((o) => o.id === u.op);
-  if (op) {
-    for (const w of op.wings) w.units = w.units.filter((id) => id !== u.id);
-    // Soldiers called away are not losses: measure losses against those who are still taking part.
-    op.start = Math.max(1, op.start - 1);
-    // The guard's stance came with the operation, so it goes with it.
-    if (op.kind === 'defend') u.stance = 'attack';
-  }
   release(u);
+  if (!op) return;
+  const n = crew(s, op).length;
+  for (const w of op.wings) w.units = w.units.filter((id) => id !== u.id);
+  // The guard's stance came with the operation, so it goes with it.
+  if (op.kind === 'defend') u.stance = 'attack';
+  // Soldiers called away are not losses: the share lost so far stays what it was.
+  if (n > 1) op.start *= (n - 1) / n;
+  else finish(s, op, 'stopped', 'askerlere başka emir verildi.');
 }
 
 export function launch(s: Game, player: number, kind: OpKind, units: Unit[], x: number, y: number, lossLimit: number, confirmed: boolean): Answer {
   if (!OP_NAME[kind]) return { ok: false, reason: 'Bilinmeyen harekât' };
   if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x >= s.w || y >= s.h) return { ok: false, reason: 'Hedef haritanın dışında' };
   if (units.length < O.minUnits) return { ok: false, reason: `Harekât için en az ${O.minUnits} asker gerekli` };
-  const running = new Set(units.map((u) => u.op)); // an operation whose whole force is taken over ends here
-  if (s.ops.filter((o) => o.owner === player && o.phase !== 'done' && !running.has(o.id)).length >= O.maxActive) return { ok: false, reason: `Aynı anda en fazla ${O.maxActive} harekât yürütebilirsin` };
+  const taken = new Set(units.map((u) => u.id)); // an operation whose whole force is taken over ends here
+  if (s.ops.filter((o) => o.owner === player && o.phase !== 'done' && crew(s, o).some((u) => !taken.has(u.id))).length >= O.maxActive) return { ok: false, reason: `Aynı anda en fazla ${O.maxActive} harekât yürütebilirsin` };
   const rival = HOSTILE_KINDS.has(kind) ? rivalAt(s, player, x, y) : -1;
   if (rival >= 0) {
     // Marching on someone's ground is an act of war; the same questions are asked as for a direct attack.
@@ -139,8 +144,10 @@ export function launch(s: Game, player: number, kind: OpKind, units: Unit[], x: 
   const base = s.bases[player], dx = Math.sign(Math.round(s.center.x - base.x)), dy = Math.sign(Math.round(s.center.y - base.y));
   const op: Operation = {
     id: s.nextId++, owner: player, kind, x, y, target: rival, phase: 'gather', since: s.time, started: s.time,
-    wings: planRoutes(s, kind, units, x, y), start: units.length, lossLimit: Math.max(0, Math.min(1, lossLimit)),
-    home: footing(s, base.x + dx * 5 + 0.5, base.y + dy * 5 + 0.5), quiet: 0, result: '',
+    wings: planRoutes(s, kind, units, x, y), start: units.length,
+    // Guards and patrols are never asked about losses, so they do not turn back because of them.
+    lossLimit: HOSTILE_KINDS.has(kind) ? Math.max(0, Math.min(1, lossLimit)) : 0,
+    home: footing(s, base.x + dx * 5 + 0.5, base.y + dy * 5 + 0.5), quiet: 0, still: 0, struck: false, result: '',
   };
   for (const u of units) { u.op = op.id; u.stance = kind === 'defend' ? 'defend' : 'attack'; }
   s.ops.push(op);
@@ -159,12 +166,12 @@ export function recall(s: Game, player: number, id: number): Answer {
   return { ok: true };
 }
 
-function turnBack(s: Game, op: Operation, why: string): void {
+function turnBack(s: Game, op: Operation, why: string, result: 'won' | 'stopped' = 'stopped'): void {
   enter(s, op, 'return');
-  op.result = 'stopped';
+  op.result = result;
   const list = crew(s, op);
   // The slow go first and the fast cover them, so nobody is left behind to be ridden down.
-  for (const u of list) u.pace = 0;
+  for (const u of list) { u.pace = 0; u.charge = false; }
   send(s, list, op.home, false);
   say(s, op, why);
 }
@@ -197,32 +204,36 @@ function prey(s: Game, op: Operation, radius: number): Building[] {
 }
 
 function strikePhase(s: Game, op: Operation, list: Unit[]): void {
-  const at = { x: op.x, y: op.y };
-  const threat = s.units.some((o) => hostile(s, op.owner, o.owner) && isFighter(o) && dist(o, at) <= O.engageRadius);
-  const busy = list.some((u) => u.target !== 0);
-  const free = list.filter((u) => u.order.kind === 'idle' && !u.target);
-  if (threat || busy) {
-    op.quiet = 0;
-    if (threat) send(s, free.filter((u) => dist(u, at) > 4), at);
-  } else {
-    const targets = op.kind === 'siege' || op.kind === 'raid' ? prey(s, op, O.targetRadius + 2) : [];
-    if (targets.length) {
-      op.quiet = 0;
-      // Spread over the nearest few, so a large force does not queue at one wall.
-      free.forEach((u, i) => setOrder(u, { kind: 'attack', target: targets[Math.floor(i / 6) % targets.length].id, building: true }));
-    } else {
-      op.quiet += EVERY * DT;
-      hurry(s, list, at);
-    }
+  const at = { x: op.x, y: op.y }, ours = new Set(list.map((u) => u.id)), walls = op.kind === 'siege' || op.kind === 'raid';
+  // The force searches the surroundings: soldiers around the target, and anyone who has turned on us. Creatures minding their own camp are left alone unless they are the target.
+  const foes = s.units.filter((o) => isFighter(o) && hostile(s, op.owner, o.owner)
+    && (ours.has(o.target) || (dist(o, at) <= O.engageRadius && (o.owner >= 0 || op.target < 0))));
+  const targets = walls ? prey(s, op, O.targetRadius + 2) : [];
+  let free = list.filter((u) => u.order.kind === 'idle' && !u.target);
+  if (foes.length) {
+    const nearest = (u: Unit): Unit => foes.reduce((a, b) => (dist(b, u) < dist(a, u) ? b : a));
+    // Soldiers before walls: enough men leave the walls to deal with whoever comes, the rest go on with their work.
+    const hands = [...free, ...list.filter((u) => u.order.kind === 'attack' && u.order.building)].sort((a, b) => dist(a, nearest(a)) - dist(b, nearest(b)) || a.id - b.id);
+    const engaged = list.filter((u) => u.target || u.order.kind === 'attackMove').length;
+    const sent = new Set(targets.length ? hands.slice(0, Math.max(0, foes.length * 2 + 1 - engaged)) : hands);
+    for (const u of sent) { const f = nearest(u); setOrder(u, { kind: 'attackMove', x: f.x, y: f.y }); }
+    free = free.filter((u) => !sent.has(u));
   }
-  if (op.kind === 'raid' && s.time - op.since >= O.raidSeconds) return turnBack(s, op, 'vuruldu, dönüyoruz.');
-  if (op.quiet >= O.quietSeconds && gathered(list, at) >= 0.5) finish(s, op, 'won', 'hedef ele geçirildi!');
+  // Spread over the nearest few, so a large force does not queue at one wall; move on when a wall turns out to be out of reach.
+  if (targets.length) free.forEach((u, i) => setOrder(u, { kind: 'attack', target: targets[(Math.floor(i / 6) + Math.floor(op.still / 8)) % targets.length].id, building: true }));
+  if (foes.length || targets.length || list.some((u) => u.target)) op.quiet = 0;
+  else { op.quiet += EVERY * DT; hurry(s, list, at); }
+  // Walking counts for less than standing about: a long way round is no failure, but walking to and fro for minutes is.
+  if (list.some((u) => u.cooldown > 0)) { op.still = 0; op.struck = true; } else op.still += EVERY * DT * (list.some((u) => u.x !== u.px || u.y !== u.py) ? 0.35 : 1);
+  if (op.kind === 'raid' && s.time - op.since >= O.raidSeconds) return op.struck ? turnBack(s, op, 'vurduk, dönüyoruz.', 'won') : turnBack(s, op, 'vuracak bir şey bulamadık, dönüyoruz.');
+  if (op.quiet >= O.quietSeconds && gathered(list, at) >= 0.5) return finish(s, op, 'won', walls ? 'hedef ele geçirildi!' : 'alan bizim, karşı koyan kalmadı!');
+  if (op.still >= O.stallSeconds) turnBack(s, op, 'hedefe yol bulamadık, dönüyoruz.');
 }
 
 function stepOne(s: Game, op: Operation): void {
   for (const w of op.wings) w.units = w.units.filter((id) => unitById(s, id));
   const list = crew(s, op);
-  if (list.length === 0) return finish(s, op, 'lost', 'birlik dağıldı.');
+  if (list.length === 0) return finish(s, op, 'lost', 'birlik düştü, kimse dönemedi.');
   const lost = 1 - list.length / op.start;
   if (op.lossLimit > 0 && lost >= op.lossLimit && (op.phase === 'march' || op.phase === 'strike'))
     return turnBack(s, op, `kayıplar %${Math.round(lost * 100)} oldu, sınır aşıldı. Geri çekiliyoruz.`);
@@ -265,7 +276,7 @@ function stepOne(s: Game, op: Operation): void {
       for (const w of op.wings) {
         w.leg = w.route.length - 1;
         const units = alive(s, w.units);
-        for (const u of units) { u.pace = 0; u.surgeUntil = s.time + CFG.tactics.surgeSeconds; }
+        for (const u of units) { u.pace = 0; u.charge = true; }
         send(s, units, w.route[w.leg]);
       }
       say(s, op, op.kind === 'pincer' ? 'iki kanat yerini aldı. Hücum!' : op.kind === 'siege' ? 'kuşatma başladı!' : 'hücum!');
@@ -274,7 +285,7 @@ function stepOne(s: Game, op: Operation): void {
     case 'strike': return strikePhase(s, op, list);
     case 'hold': return hurry(s, list.filter((u) => dist(u, { x: u.postX, y: u.postY }) > 3), op.wings[0].route[0]);
     case 'return':
-      if (gathered(list, op.home) >= 0.7 || waited > O.legTimeout) finish(s, op, 'stopped', `${list.length} asker eve döndü.`);
+      if (gathered(list, op.home) >= 0.7 || waited > O.legTimeout) finish(s, op, op.result || 'stopped', `${list.length} asker eve döndü.`);
       else for (const u of list) if (u.order.kind === 'idle' && dist(u, op.home) > 5) send(s, [u], op.home, false);
   }
 }

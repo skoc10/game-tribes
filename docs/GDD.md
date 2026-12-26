@@ -284,23 +284,23 @@ Dördüncü köşe — **Kuşatma ve Büyü:** Binalara ve kümelenmiş piyade/o
 
 **Duruşlar.** Her askere bir duruş verilir: *Saldır* (yaklaşanı kovalar), *Savun* (yakınına gelenle dövüşür, en çok 6 karo uzaklaşıp yerine döner), *Yerini koru* (kıpırdamaz, menziline girene vurur). Varsayılan *Saldır*'dır.
 
-**Düzenler.** Bir düzen, yanında aynı düzende en az 3 asker varken işler (*Dağınık*'ta tersine, çok yakında en fazla 1 asker olmalıdır). Panel kaç askerde etkin olduğunu gösterir.
+**Düzenler.** Bir düzen, yanında aynı düzende en az 3 asker varken işler (*Dağınık*'ta tersine, çok yakında en fazla 1 asker olmalıdır). Okçular *Kama*'ya, okçular ve süvariler *Kalkan duvarı*'na katılmaz; arkada kendi saflarında kalırlar. Panel kaç askerde etkin olduğunu gösterir. Hiçbir düzen her durumda en iyisi değildir: *Kama* yakın dövüşte, *Kalkan duvarı* ve *Dağınık* okçulara karşı işe yarar.
 
 | Düzen | Verdiği hasar | Yakın dövüşten aldığı | Oklardan aldığı | Hız |
 |---|---|---|---|---|
 | **Saf** | — | — | — | — |
-| **Kama** | +%15 | +%10 | +%10 | +%5 |
-| **Kalkan duvarı** | −%15 | −%15 | −%40 | −%25 |
-| **Dağınık** | — | +%15 | −%30 | — |
+| **Kama** | +%20 | — | +%25 | — |
+| **Kalkan duvarı** | −%10 | −%5 | −%40 | −%10 |
+| **Dağınık** | — | +%10 | −%40 | — |
 
-**Harekâtlar.** En az 3 askerle Harekât masasından planlanır; Çırak ve Kâşif'te plan yapılırken oyun durur. Saldırı harekâtları aynı sırayı izler: *toplan → yürü → vur → dön*. Kuvvet en yavaşın hızında birlikte yürür, vuruş aynı anda başlar ve ilk 10 saniye hasar +%20'dir. Oyuncu kaybın hangi oranında geri dönüleceğini baştan seçer. Aynı anda en fazla 4 harekât yürür.
+**Harekâtlar.** En az 3 askerle Harekât masasından planlanır; Çırak ve Kâşif'te plan yapılırken oyun durur. Saldırı harekâtları aynı sırayı izler: *toplan → yürü → vur → dön*. Kuvvet en yavaşın hızında birlikte yürür, vuruş aynı anda başlar ve her askerin hasarı ilk vuruşundan sonra 10 saniye boyunca +%20'dir. Oyuncu kaybın hangi oranında geri dönüleceğini baştan seçer. Aynı anda en fazla 4 harekât yürür. Hedefe yol bulunamazsa kuvvet beklemek yerine geri döner.
 
 | Harekât | Ne yapar | Ne zaman |
 |---|---|---|
 | Meydan Hücumu | Toplanır, birlikte yürür, aynı anda vurur | Sayıca üstünken |
 | Kıskaç Harekâtı | İki kola ayrılır, iki yandan aynı anda vurur | Rakip bir yere yığılmışken |
 | Akın | Dolanarak vurur, 30 saniye sonra döner | Az askerle rahatsız etmek için |
-| Kuşatma | Önce askerleri, sonra binaları hedef alır | Bir üssü yıkmak için |
+| Kuşatma | Hedefe en yakın binadan başlar; yardıma gelen askerlere döner | Bir üssü yıkmak için |
 | Savunma Hattı | Yerleşir, gelenle dövüşür, yerine döner | Harabe ya da üs için |
 | Devriye | İki nokta arasında gidip gelir | Geleni erken görmek için |
 
@@ -312,7 +312,7 @@ Masa, hedefte *görülen* rakiplere karşı bir tahmin ve nedenini gösterir (ü
 
 ### 4.2 Savaş sisi
 
-- Keşfedilmemiş alan siyah, keşfedilip şu an görülmeyen alan gri (binalar son görüldüğü haliyle) görünür.
+- Keşfedilmemiş alan siyah, keşfedilip şu an görülmeyen alan gri görünür. Oradaki binalar son görüldükleri haliyle çizilir; yıkılan bina haritadan hemen silinir.
 - Görüş sağlayanlar: birimler, binalar, Gözcü Direği/Kulesi, Yaşam Ağacı, müttefik görüşü (yalnızca Askeri İttifak'ta).
 - Ormandaki Yaprakdil birimleri saldırana dek görünmez; kuleler ve kahramanlar onları yakın mesafede açığa çıkarır.
 

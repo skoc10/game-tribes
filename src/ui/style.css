@@ -56,7 +56,7 @@ h5 { font-size: 14px; color: var(--gold2); margin: 8px 0 4px; }
 @keyframes glow { 50% { box-shadow: 0 0 16px rgba(246, 210, 120, .6); } } @keyframes warn { 50% { box-shadow: 0 0 16px rgba(234, 106, 80, .7); } }
 .chip { padding: 6px 9px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; } .chip.alert { background: linear-gradient(#c8923a, #9b6a22); border-color: var(--gold2); }
 .pace { display: flex; } .pace button { border-radius: 0; padding: 6px 8px; font-size: 14px; margin-left: -1px; min-height: 30px; } .pace button:first-child { border-radius: 7px 0 0 7px; } .pace button:last-child { border-radius: 0 7px 7px 0; }
-.cost { display: inline-flex; gap: 2px; align-items: center; font-variant-numeric: lining-nums tabular-nums; } .cost.lack { color: var(--bad); }
+.cost { display: inline-flex; gap: 2px; align-items: center; font-variant-numeric: lining-nums tabular-nums; } .cost.lack { color: var(--bad); text-decoration: underline dashed 1.5px; text-underline-offset: 3px; }
 .still { display: none; padding: 3px 14px; border-radius: 12px; background: rgba(24, 18, 13, .85); color: var(--gold2); font-weight: 700; font-size: 14px; } .hud.stopped .still { display: block; }
 
 /* Left column */

@@ -61,6 +61,47 @@ describe('formations', () => {
     expect(lone.inForm).toBe(false);
   });
 
+  it('choosing a formation again and again does not walk the group away', () => {
+    for (const form of ['line', 'wedge', 'shield', 'loose'] as Form[]) for (const n of [5, 12, 14]) {
+      const s = field(), men = block(s, 0, 'infantry', n, 30, 38), mid = () => [men.reduce((a, u) => a + u.x, 0) / n, men.reduce((a, u) => a + u.y, 0) / n];
+      const [x, y] = mid();
+      for (let i = 0; i < 8; i++) { issue(s, 0, { type: 'form', units: ids(men), form }); run(s, 8); }
+      expect(Math.hypot(mid()[0] - x, mid()[1] - y), `${form} ${n}`).toBeLessThan(1);
+    }
+  });
+
+  it('every formation is worth choosing somewhere and a mistake somewhere else', () => {
+    /** Health left over, mine minus theirs, when two groups walk into each other; summed over a few starts. */
+    const duel = (mine: string, theirs: string, form: Form): number => [0, 1, 2, 3, 4, 5].reduce((sum, k) => {
+      const s = field(), us = block(s, 0, mine, 10, 18, 36 + (k % 3)), them = block(s, 1, theirs, 10, 44, 38);
+      issue(s, 0, { type: 'form', units: ids(us), form });
+      // Both draw up their ranks facing each other before they meet.
+      issue(s, 0, { type: 'move', units: ids(us), x: 23, y: 40 });
+      issue(s, 1, { type: 'move', units: ids(them), x: 41, y: 40 + (k % 2) });
+      run(s, 8 + k * 0.3);
+      issue(s, 0, { type: 'attackMove', units: ids(us), x: 41, y: 40 });
+      issue(s, 1, { type: 'attackMove', units: ids(them), x: 23, y: 40 });
+      run(s, 60);
+      return sum + health(s, 0) - health(s, 1);
+    }, 0);
+    const gain = (mine: string, theirs: string, form: Form) => duel(mine, theirs, form) - duel(mine, theirs, 'line');
+    expect(gain('infantry', 'archer', 'shield')).toBeGreaterThan(0);
+    expect(gain('infantry', 'infantry', 'wedge')).toBeGreaterThan(0);
+    expect(gain('infantry', 'archer', 'wedge')).toBeLessThan(0);
+    expect(gain('archer', 'archer', 'loose')).toBeGreaterThan(0);
+    expect(gain('infantry', 'infantry', 'loose')).toBeLessThan(0);
+  });
+
+  it('archers take no part in a wedge or a shield wall, and say so when asked alone', () => {
+    const s = field(), bows = block(s, 0, 'archer', 6, 20, 40), foot = block(s, 0, 'infantry', 6, 24, 40);
+    expect(issue(s, 0, { type: 'form', units: ids(bows), form: 'shield' }).ok).toBe(false);
+    expect(bows.every((u) => u.form === 'line')).toBe(true);
+    expect(issue(s, 0, { type: 'form', units: ids([...bows, ...foot]), form: 'shield' }).ok).toBe(true);
+    run(s, 8);
+    expect(bows.some((u) => u.inForm)).toBe(false);
+    expect(foot.every((u) => u.inForm)).toBe(true);
+  });
+
   it('soldiers in the plain line are never changed by the formation rules', () => {
     const s = field(), line = block(s, 0, 'infantry', 6, 20, 40);
     run(s, 2);

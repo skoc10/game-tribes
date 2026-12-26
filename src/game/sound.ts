@@ -127,7 +127,7 @@ export class Sound {
     }
   }
 
-  /** Reads announcements aloud, for players who read slowly. Off unless switched on. */
+  /** Reads announcements aloud, for players who read slowly. The menu has a slider that turns it off. */
   speak(text: string): void {
     if (!this.vol.voice || !('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance(text.replace(/[^\p{L}\p{N}\p{P}\p{Z}]/gu, '')); u.lang = 'tr-TR'; u.rate = 1.05; u.volume = this.vol.voice;

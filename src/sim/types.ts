@@ -215,6 +215,10 @@ export interface AIState {
   blocker: number;
   /** When it next looks at its formations, and when it may next start an operation or send raiders. */
   nextDrill: number; nextOp: number; nextRaid: number;
+  /** Farms and houses of others that its own people have laid eyes on: raiders are sent only to these. */
+  marks: number[];
+  /** Unit id -> when it was last told to change formation. */
+  formedAt: Record<number, number>;
 }
 
 export interface Relic {

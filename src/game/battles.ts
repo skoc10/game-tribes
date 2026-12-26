@@ -6,7 +6,7 @@ import { unitById } from '../sim/state';
 import type { Form, Game, Unit } from '../sim/types';
 import { shapeOf } from './foe';
 
-const JOIN = 10, NEAR = 9, QUIET = 6;
+const JOIN = 10, NEAR = 9, QUIET = 6, SURE = 3;
 const ONE: Record<string, string> = { infantry: 'piyade', archer: 'okçu', cavalry: 'süvari', hero: 'kahraman', beast: 'yaratık', villager: 'köylü', scout: 'izci' };
 const MANY: Record<string, string> = { infantry: 'piyadeler', archer: 'okçular', cavalry: 'süvariler', hero: 'kahraman', beast: 'yaratıklar', villager: 'köylüler', scout: 'izciler' };
 const MINE: Record<string, string> = { infantry: 'Piyadelerin', archer: 'Okçuların', cavalry: 'Süvarilerin', hero: 'Kahramanın' };
@@ -20,19 +20,21 @@ export interface Side {
   lost: Map<string, number>; razed: string[];
   dealt: number; pairs: Map<string, { dmg: number; mult: number }>;
   peak: number; now: number; forms: Map<Form, number>;
+  /** Those who struck with the momentum of an operation. */
+  surged: Set<number>;
 }
 export type Outcome = 'won' | 'lost' | 'held' | 'even';
 export interface Reason { icon: string; good: boolean; text: string }
 export interface Battle {
   id: number; foe: number; x: number; y: number; start: number; last: number; end: number;
   mine: Side; theirs: Side; live: Forecast | null; outcome: Outcome | null; reasons: Reason[]; question: string; place: string; seen: boolean;
-  /** Whether either side struck with the momentum of an operation, and the shape the enemy fights in right now. */
-  surge: boolean; theirSurge: boolean; foeForm: Form;
+  /** The shape the enemy fights in right now, and since when it has looked like another one. */
+  foeForm: Form; turning: number;
   /** Damage our archers did to soldiers in a wedge, who stand too close together to dodge. */
   pierced: number;
 }
 
-const side = (): Side => ({ men: new Map(), lost: new Map(), razed: [], dealt: 0, pairs: new Map(), peak: 0, now: 0, forms: new Map() });
+const side = (): Side => ({ men: new Map(), lost: new Map(), razed: [], dealt: 0, pairs: new Map(), peak: 0, now: 0, forms: new Map(), surged: new Set() });
 const sum = (m: Map<string, number>): number => [...m.values()].reduce((a, b) => a + b, 0);
 export const lostOf = (x: Side): number => sum(x.lost);
 const worth = (cls: string): number => { const c = UNITS[cls]?.cost ?? {}; return (c.food ?? 0) + (c.wood ?? 0) + (c.crystal ?? 0) || 60; };
@@ -70,7 +72,7 @@ export class Battles {
         const v = f.building ? undefined : unitById(s, f.to);
         if (v?.inForm && (v.form === 'shield' || (v.form === 'loose' && f.ranged))) to.forms.set(v.form, (to.forms.get(v.form) ?? 0) + f.dmg);
         if (f.owner === me && f.ranged && v?.inForm && v.form === 'wedge') b.pierced += f.dmg;
-        if (u && u.surgeUntil > s.time) { if (f.owner === me) b.surge = true; else b.theirSurge = true; }
+        if (u && u.surgeUntil > s.time) from.surged.add(u.id);
       } else if (f.kind === 'death') {
         for (const b of this.list) if (!b.outcome) for (const x of [b.mine, b.theirs]) if (x.men.has(f.id)) { const c = x.men.get(f.id)!; x.lost.set(c, (x.lost.get(c) ?? 0) + 1); }
       } else if (f.kind === 'razed') {
@@ -89,7 +91,7 @@ export class Battles {
   private at(foe: number, x: number, y: number): Battle | undefined { return this.list.find((b) => !b.outcome && b.foe === foe && Math.hypot(b.x - x, b.y - y) < JOIN); }
 
   private open(foe: number, x: number, y: number): Battle {
-    const s = this.s, b: Battle = { id: this.next++, foe, x, y, start: s.time, last: s.time, end: 0, mine: side(), theirs: side(), live: null, outcome: null, reasons: [], question: '', place: this.place(x, y), seen: false, surge: false, theirSurge: false, foeForm: 'line', pierced: 0 };
+    const s = this.s, b: Battle = { id: this.next++, foe, x, y, start: s.time, last: s.time, end: 0, mine: side(), theirs: side(), live: null, outcome: null, reasons: [], question: '', place: this.place(x, y), seen: false, foeForm: 'line', turning: -1, pierced: 0 };
     this.list.push(b); this.count(b); this.onStart(b);
     return b;
   }
@@ -116,7 +118,11 @@ export class Battles {
       for (const u of list) if (u.target || u.order.kind === 'attack' || b.foe < 0) x.men.set(u.id, clsOf(u));
       x.peak = Math.max(x.peak, list.length);
     }
-    b.foeForm = b.foe >= 0 ? shapeOf(them) : 'line';
+    // In the press of a fight ranks open and close all the time: only a shape that lasts is worth telling.
+    const shape = b.foe >= 0 ? shapeOf(them) : 'line';
+    if (shape === b.foeForm) b.turning = -1;
+    else if (b.turning < 0 && b.start < this.s.time) b.turning = this.s.time;
+    if (shape !== b.foeForm && (b.start === this.s.time || this.s.time - b.turning >= SURE)) { b.foeForm = shape; b.turning = -1; }
     b.live = us.length && them.length ? forecast(this.s, us, them) : null;
   }
 
@@ -154,8 +160,10 @@ export class Battles {
     const FOE_TEXT: Record<string, string> = { wedge: `Rakip kama düzeniyle daha sert vurdu (+%${Math.round((CFG.tactics.forms.wedge.dealt - 1) * 100)}).`, shield: 'Rakibin kalkan duvarı vuruşlarını hafifletti; en çok da okları.', loose: 'Rakip dağılıp oklarının etkisini düşürdü.', line: '' };
     for (const [f, d] of b.theirs.forms) add(d > 20 ? 0.5 : 0, f === 'shield' ? 'shieldform' : f, false, FOE_TEXT[f]);
     if (b.mine.dealt > 0) add(b.pierced > 20 ? 0.4 + b.pierced / b.mine.dealt : 0, 'bow', true, `Okçuların rakibin kama düzenini cezalandırdı: oradaki her ok %${Math.round((CFG.tactics.forms.wedge.takenRanged - 1) * 100)} daha etkiliydi.`);
-    if (b.theirSurge) add(0.6, 'assault', false, 'Rakip ordusunu toplayıp hep birlikte vurdu; ilk saniyeler bu yüzden ağır geçti.');
-    if (b.surge) add(0.75, 'pincer', true, `Harekât düzenli vurdu: ilk saniyelerde hasarın %${Math.round((CFG.tactics.surge - 1) * 100)} arttı.`);
+    // One rider with momentum is not an army striking as one: it takes at least half of those who fought.
+    const together = (x: Side) => x.surged.size * 2 >= x.men.size;
+    if (b.theirs.surged.size >= 5 && together(b.theirs)) add(0.6, 'assault', false, 'Rakip ordusunu toplayıp hep birlikte vurdu; ilk saniyeler bu yüzden ağır geçti.');
+    if (b.mine.surged.size >= 3 && together(b.mine)) add(0.75, 'pincer', true, `Harekât düzenli vurdu: ilk saniyelerde hasarın %${Math.round((CFG.tactics.surge - 1) * 100)} arttı.`);
     const hero = [...b.mine.men.values()].includes('hero');
     if (hero) add(b.mine.lost.has('hero') ? 0.5 : 0.35, 'crown', !b.mine.lost.has('hero'), b.mine.lost.has('hero') ? 'Kahramanın düştü; bir süre onsuz kalacaksın.' : 'Kahramanın da savaştı.');
     if (b.mine.razed.length) add(0.9, 'torch', false, `Yıkılan binan: ${b.mine.razed.map((r) => BUILDINGS[r].name).join(', ')}.`);

@@ -2,12 +2,12 @@ import { clsOf, isFighter } from './combat';
 import { agePrereqCount, issue } from './commands';
 import { BUILDINGS, CFG, TECHS, canAfford, techCost, unitCost } from './data';
 import { aiAccepts, allianceAllowed, allyOf, atWarWithThird, coalitionAgainst, endPact, openHostilities, pactAllowed, pactOf, power, proposeAlliance, proposePact } from './diplomacy';
-import { isExplored, isVisible } from './fog';
+import { isVisible } from './fog';
 import { forecast } from './forecast';
 import { walkable } from './path';
 import { inPeace } from './relations';
 import { relicCountdown } from './rules';
-import { craftOf, drill, sortie, underway } from './warcraft';
+import { craftOf, drill, lastCall, sortie, underway } from './warcraft';
 import { canPlace, log, nearestNode, popCap, popUsed } from './state';
 import { T_BUSH, T_CRYSTAL, T_TREE, type Building, type Game, type Policy, type ResourceKind, type Unit } from './types';
 
@@ -218,7 +218,7 @@ function sendArmy(v: View, x: number, y: number, onlyFree = true, army = v.army)
  * relic, keep interrupting its timer without ever threatening it), so fresh units wait at the rally
  * point until enough have gathered; fewer are needed to reinforce a fight already under way.
  */
-function marchTogether(v: View, x: number, y: number, first: number, reach: number, plan?: { walls: boolean; guarded: boolean; lossLimit?: number }): void {
+function marchTogether(v: View, x: number, y: number, first: number, reach: number, plan?: { walls: boolean; guarded: boolean }): void {
   const { s, me, base } = v;
   const dx = Math.sign(Math.round(s.center.x - base.x)), dy = Math.sign(Math.round(s.center.y - base.y));
   const rallyX = base.x + dx * 5 + 0.5, rallyY = base.y + dy * 5 + 0.5;
@@ -228,7 +228,7 @@ function marchTogether(v: View, x: number, y: number, first: number, reach: numb
   const craft = plan ? craftOf(s, me) : null;
   const planned = !!plan && !!craft && s.time >= s.ai[me].nextOp && there === 0 && !underway(s, me).some((o) => o.kind !== 'raid');
   const enough = there > 0 ? A.campReinforce : planned ? Math.max(first, Math.ceil(v.army.length * craft.muster)) : first;
-  if (waiting.length >= enough && !(planned && sortie(s, me, waiting, x, y, plan.walls, plan.guarded, plan.lossLimit)))
+  if (waiting.length >= enough && !(planned && sortie(s, me, waiting, x, y, plan.walls, plan.guarded)))
     issue(s, me, { type: 'attackMove', units: waiting.map((u) => u.id), x, y });
   // Units already out in the field rejoin the fight rather than walk home through the enemy;
   // only those still near home gather at the rally point.
@@ -276,21 +276,36 @@ function holdsAlone(v: View): boolean {
   return forecast(s, v.army, raiders).edge >= 0.6;
 }
 
+/** Raiders go only for what their own people have seen: a farm built since then behind the fog is not known. */
+function remember(v: View): void {
+  const { s, me } = v, marks = s.ai[me].marks;
+  if (!craftOf(s, me)?.ops.includes('raid')) return;
+  for (const b of s.buildings) {
+    if (b.owner === me || (b.type !== 'farm' && b.type !== 'house') || marks.includes(b.id)) continue;
+    const n = BUILDINGS[b.type].size;
+    let seen = false;
+    for (let y = b.ty; y < b.ty + n && !seen; y++) for (let x = b.tx; x < b.tx + n && !seen; x++) seen = isVisible(s, me, x + 0.5, y + 0.5);
+    if (seen) marks.push(b.id);
+  }
+}
+
 /** A handful of riders goes for a rival's outlying farms and houses while the army stays at home. */
 function raid(v: View): void {
   const { s, me } = v, st = s.ai[me], W = CFG.warcraft;
   if (inPeace(s) || s.time < st.nextRaid || !craftOf(s, me)?.ops.includes('raid') || v.army.length < W.raidArmy) return;
   const riders = v.army.filter((u) => clsOf(u) === 'cavalry' && free(u)).slice(0, W.raidRiders);
   if (riders.length < W.raidRiders) return;
-  const from = riders[0], mark = s.buildings.filter((b) => b.owner !== me && s.war[me][b.owner] && !pactOf(s, me, b.owner) && (b.type === 'farm' || b.type === 'house') && isExplored(s, me, b.tx + 1, b.ty + 1))
+  const from = riders[0], mark = s.buildings.filter((b) => b.owner !== me && s.war[me][b.owner] && !pactOf(s, me, b.owner) && st.marks.includes(b.id))
     .sort((a, b) => dist(a.tx, a.ty, from.x, from.y) - dist(b.tx, b.ty, from.x, from.y) || a.id - b.id)[0];
-  if (mark && issue(s, me, { type: 'launch', kind: 'raid', units: riders.map((u) => u.id), x: mark.tx + 1, y: mark.ty + 1, lossLimit: 0.5 }).ok) st.nextRaid = s.time + W.raidEvery;
+  if (mark && issue(s, me, { type: 'launch', kind: 'raid', units: riders.map((u) => u.id), x: mark.tx + 1, y: mark.ty + 1, lossLimit: W.raidLoss }).ok) st.nextRaid = s.time + W.raidEvery;
 }
 
 function command(v: View): void {
   const { s, me, base } = v, st = s.ai[me];
   const scout = s.units.find((u) => u.owner === me && u.type === 'scout');
   if (scout && scout.order.kind === 'idle' && s.time < 5) issue(s, me, { type: 'explore', units: [scout.id] });
+
+  remember(v);
 
   // Defend the base first.
   const raider = s.units.find((u) => u.owner >= 0 && u.owner !== me && s.war[me][u.owner] && isFighter(u)
@@ -324,13 +339,16 @@ function command(v: View): void {
     return;
   }
   if (st.goal === 'relic') {
-    const holder = s.relic.owner, alarm = holder >= 0 && holder !== me && relicCountdown(s) < A.relicAlarm;
-    // Nothing matters more than a rival about to win: those besieging someone are called straight to the relic.
-    if (alarm) {
-      const busy = away.filter((o) => dist(o.x, o.y, s.relic.x, s.relic.y) > CFG.relic.radius + 2).flatMap((o) => o.wings.flatMap((w) => w.units));
-      if (busy.length) issue(s, me, { type: 'attackMove', units: busy, x: s.relic.x, y: s.relic.y });
+    const rival = s.relic.owner >= 0 && s.relic.owner !== me;
+    // Nothing matters more than a rival about to win. Once there is just time to get there, everyone who is
+    // elsewhere is called, those walking home from a lost fight included: there will be no later chance.
+    if (rival) for (const o of away) {
+      if (o.phase !== 'return' && dist(o.x, o.y, s.relic.x, s.relic.y) <= CFG.relic.radius + 2) continue;
+      const men = v.field.filter((u) => u.op === o.id);
+      if (men.length && lastCall(s, men)) issue(s, me, { type: 'attackMove', units: men.map((u) => u.id), x: s.relic.x, y: s.relic.y });
     }
-    return marchTogether(v, s.relic.x, s.relic.y, A.campReinforce, CFG.relic.radius + 2, craft ? { walls: false, guarded: holder >= 0 && holder !== me, lossLimit: alarm ? 0 : undefined } : undefined);
+    // Nor is there time then to wait for the whole army.
+    return marchTogether(v, s.relic.x, s.relic.y, A.campReinforce, CFG.relic.radius + 2, craft && !(rival && lastCall(s, [base])) ? { walls: false, guarded: rival } : undefined);
   }
   if (craft) raid(v);
 

@@ -64,7 +64,7 @@ export class Guide {
     for (const u of s.units) if (u.owner >= 0 && u.owner !== me && isFighter(u) && u.type !== 'hero' && isVisible(s, me, u.x, u.y)) seen.set(clsOf(u), (seen.get(clsOf(u)) ?? 0) + 1);
     for (const o of s.players) if (o.id !== me && s.war[me][o.id]) {
       const form = shapeOf(s.units.filter((u) => u.owner === o.id && isFighter(u) && isVisible(s, me, u.x, u.y)));
-      if (form !== 'line') { const h = say(`form-${form}`, form === 'shield' ? 'shieldform' : form, ANSWER[form].ask, 300); if (h) return h; }
+      if (form !== 'line') { const h = say(`form-${form}`, form === 'shield' ? 'shieldform' : form, form === 'wedge' && !s.units.some((u) => u.owner === me && clsOf(u) === 'archer') ? 'Rakip kama düzeninde. Sert vurur ama oklara dayanamaz. Orduna kimi katmak işe yarar?' : ANSWER[form].ask, 300); if (h) return h; }
     }
     const top = [...seen].sort((a, b) => b[1] - a[1])[0];
     if (top && top[1] >= 4) { const h = say(`mass-${top[0]}`, 'eye', { archer: 'Rakibin okçu yığıyor. Okçulara karşı en iyi kim dayanır?', infantry: 'Karşında çok piyade var. Onlara uzaktan kim vurabilir?', cavalry: 'Rakip süvarileri hızlı geliyor. Süvariyi kim durdurur?' }[top[0]] ?? '', 420); if (h?.text) return h; }

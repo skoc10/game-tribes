@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Battles } from '../src/game/battles';
-import { shapeOf, twoSided } from '../src/game/foe';
+import { Approach, shapeOf, twoSided, warning } from '../src/game/foe';
 import { isFighter } from '../src/sim/combat';
 import { CFG } from '../src/sim/data';
 import { isVisible, updateFog } from '../src/sim/fog';
 import { commonForm } from '../src/sim/formation';
 import { runMatch } from '../src/sim/headless';
-import { addUnit, createGame } from '../src/sim/state';
+import { addBuilding, addUnit, createGame } from '../src/sim/state';
 import { step } from '../src/sim/step';
 import type { Craft, Difficulty, Form, Game, Policy, Unit } from '../src/sim/types';
-import { bands, bestForm, choose, craftOf, drill, facing, sortie, underway, worthOf } from '../src/sim/warcraft';
+import { bands, bestForm, choose, craftOf, drill, facing, lastCall, sortie, underway, worthOf } from '../src/sim/warcraft';
 import { newGame, run, squad } from './helpers';
 
 const LEVELS: Difficulty[] = ['cirak', 'kasif', 'komutan'];
@@ -71,6 +71,19 @@ describe('choosing a formation', () => {
     expect(commonForm(army)).toBe('line');
   });
 
+  it('sees a formation through before it takes up another', () => {
+    const s = field(), army = facingOff(s, [['infantry', 7]], [['infantry', 6]]);
+    drill(s, 1, army);
+    expect(commonForm(army)).toBe('wedge');
+    s.units = s.units.filter((u) => u.owner !== 0 || !isFighter(u));
+    squad(s, 0, 'archer', 6, Math.floor(s.relic.x) + 2, Math.floor(s.relic.y) - 3);
+    updateFog(s);
+    s.time += 4; drill(s, 1, army);
+    expect(commonForm(army)).toBe('wedge');
+    s.time += CFG.warcraft.holdForm; drill(s, 1, army);
+    expect(commonForm(army)).toBe('shield');
+  });
+
   it('an easier level looks less often', () => {
     const every = LEVELS.map((l) => (CFG.difficulty[l].craft as Craft).drillEvery);
     expect(every[0]).toBeGreaterThan(every[1]);
@@ -117,6 +130,42 @@ describe('operations led by the computer', () => {
     expect(away.every((u) => u.op === 0)).toBe(true);
   });
 
+  it('breaks off a siege for the relic only when there is just time left to get there', () => {
+    const siege = (held: number) => {
+      const s = field(), tc = s.buildings.find((b) => b.owner === 0 && b.type === 'towncenter')!, men = squad(s, 1, 'infantry', 8, Math.floor((s.relic.x + tc.tx) / 2), Math.floor((s.relic.y + tc.ty) / 2));
+      expect(sortie(s, 1, men, tc.tx + 1.5, tc.ty + 1.5, true)).toBe(true);
+      expect(underway(s, 1)[0].kind).toBe('siege');
+      Object.assign(s.relic, { owner: 0, held });
+      Object.assign(s.ai[1], { goal: 'relic', enemy: 0, nextStrategy: s.time + 400 });
+      run(s, 3);
+      return men.filter((u) => u.op).length;
+    };
+    expect(siege(5)).toBe(8);
+    expect(siege(CFG.relic.holdToWin - 25)).toBe(0);
+  });
+
+  it('knows when it is the last chance to set out', () => {
+    const s = field(), far = { x: s.relic.x + 24, y: s.relic.y };
+    expect(lastCall(s, [far])).toBe(false);
+    s.relic.owner = 0; s.relic.held = CFG.relic.holdToWin - 45;
+    expect(lastCall(s, [far])).toBe(true);
+    expect(lastCall(s, [s.relic])).toBe(false);
+  });
+
+  it('sends raiders only to buildings its people have seen', () => {
+    const s = field(), base = s.bases[1], tc = s.buildings.find((b) => b.owner === 0 && b.type === 'towncenter')!;
+    const farm = addBuilding(s, 0, 'farm', tc.tx + 5, tc.ty, true);
+    squad(s, 1, 'cavalry', 5, base.x + 4, base.y + 4); squad(s, 1, 'infantry', 6, base.x + 4, base.y + 6);
+    s.camps.forEach((c) => (c.alive = 0));
+    s.fog[1].explored.fill(1);
+    Object.assign(s.ai[1], { goal: 'none', nextStrategy: s.time + 400 });
+    run(s, 12);
+    expect(underway(s, 1)).toHaveLength(0);
+    s.ai[1].marks.push(farm.id);
+    run(s, 12);
+    expect(underway(s, 1).map((o) => [o.kind, o.x, o.y])).toEqual([['raid', farm.tx + 1, farm.ty + 1]]);
+  });
+
   it('knows more on harder levels', () => {
     const [easy, mid, hard] = LEVELS.map((l) => CFG.difficulty[l].craft as Craft);
     expect(easy.ops).toEqual(['assault']);
@@ -160,6 +209,36 @@ describe('reading the enemy', () => {
     expect(twoSided([...east, ...west], at)).toBe(true);
     expect(twoSided([...east, ...squad(s, 1, 'infantry', 4, 42, 28)], at)).toBe(false);
     expect(twoSided([...east, west[0]], at)).toBe(false);
+    // Standing all over the base is not coming from two sides.
+    expect(twoSided([...squad(s, 1, 'infantry', 4, 33, 28), ...squad(s, 1, 'infantry', 4, 26, 28)], at)).toBe(false);
+  });
+
+  it('counts a force once it has come into sight, and speaks again when there is more to say', () => {
+    const s = newGame(1), at = { x: 30, y: 30 }, men = squad(s, 1, 'infantry', 12, 40, 28), a = new Approach();
+    expect(a.look(100, men.slice(0, 2), at)).toBeNull();
+    expect(a.look(103, men.slice(0, 5), at)).toMatchObject({ count: 5, form: 'line', two: false, there: false });
+    expect(a.look(110, men.slice(0, 7), at)).toBeNull();
+    expect(a.look(112, men, at)?.count).toBe(12);
+    for (const u of men) { u.form = 'wedge'; u.inForm = true; }
+    const x = a.look(120, men, at)!;
+    expect(warning('Külboyları', x)).toBe('Külboyları üssüne geliyor: en az 12 asker. Kama düzenindeler: sert vururlar, oklara zayıflar.');
+    expect(a.look(130, men, at)).toBeNull();
+    expect(a.look(161, men, at)?.count).toBe(12);
+  });
+
+  it('says the enemy struck as one only when it did', () => {
+    const told = (charging: number) => {
+      const s = newGame(3), w = new Battles(s, 0), x = Math.floor(s.relic.x), y = Math.floor(s.relic.y);
+      s.units = s.units.filter((u) => u.owner >= 0 && !isFighter(u));
+      squad(s, 0, 'infantry', 4, x - 3, y - 4);
+      const foe = squad(s, 1, 'infantry', 8, x + 2, y - 4);
+      s.war[0][1] = s.war[1][0] = true;
+      foe.forEach((u, i) => { u.order = { kind: 'attackMove', x: x - 3, y: u.y }; if (i < charging) u.surgeUntil = s.time + 60; });
+      for (let i = 0; i < 60 * CFG.tickRate && !w.list.some((b) => b.outcome); i++) { step(s); w.watch(); }
+      return w.list[0].reasons.some((r) => r.text.startsWith('Rakip ordusunu'));
+    };
+    expect(told(1)).toBe(false);
+    expect(told(8)).toBe(true);
   });
 
   it('tells the player about the enemy formation while it matters, and credits the archers who punished a wedge', () => {

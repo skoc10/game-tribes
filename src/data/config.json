@@ -250,11 +250,15 @@
     "bandRadius": 8,
     "looseMelee": 0.85,
     "keepForm": 1.05,
+    "holdForm": 12,
     "pincerArmy": 10,
     "pincerFoes": 5,
     "raidArmy": 9,
     "raidRiders": 4,
-    "raidEvery": 240
+    "raidEvery": 240,
+    "raidLoss": 0.5,
+    "relicPace": 0.8,
+    "relicMargin": 30
   },
   "tactics": {
     "formNeighbours": 3,

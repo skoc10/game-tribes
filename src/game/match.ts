@@ -22,8 +22,8 @@ import { Battles, OUTCOME, lostOf, tally } from './battles';
 import { Chronicle } from './chronicle';
 import { Guide, type Hint } from './guide';
 import { Input } from './input';
-import { shapeOf, twoSided } from './foe';
-import { ANSWER, PEOPLE, nameOf } from './lore';
+import { Approach, warning } from './foe';
+import { PEOPLE, nameOf } from './lore';
 import type { Sound } from './sound';
 
 export interface Plan { kind: OpKind; units: number[]; target: Point | null; loss: number; view: { forecast: Forecast | null; foes: number; dark: boolean } | null }
@@ -56,7 +56,7 @@ export class Match {
 
   private acc = 0; private last = performance.now(); private raf = 0;
   private dirty = true; private nextUi = 0; private nextWatch = 0; private hintUntil = 0; private hintNext = 0;
-  private seenEvents = 0; private alerts = new Map<string, number>();
+  private seenEvents = 0; private alerts = new Map<string, number>(); private coming = new Map<number, Approach>();
   private hpBefore = new Map<number, number>();
   private ties: string[];
   private slow = { sum: 0, n: 0, bad: 0, before: 0 };
@@ -469,11 +469,12 @@ export class Match {
     for (const o of s.players) {
       if (o.id === me || !o.alive) continue;
       const near = s.units.filter((u) => u.owner === o.id && isFighter(u) && u.type !== 'hero' && Math.hypot(u.x - base.x, u.y - base.y) < 13 && isVisible(s, me, u.x, u.y));
+      const coming = this.coming.get(o.id) ?? new Approach(); this.coming.set(o.id, coming);
+      if (near.length < 2) coming.look(s.time, near, base);
       // A lone patrol is not news; in peace, when nothing can happen, only a real army is.
       if (near.length < (inPeace(s) ? 4 : 2)) continue;
       const at = { x: near[0].x, y: near[0].y }, side = this.world.side(o.id), who = o.name.replace(/ \(.*/, '');
-      const form = shapeOf(near);
-      if (side === 'war') { if (this.announce(`${who} ${near.length} askerle${twoSided(near, base) ? ' iki yandan' : ''} üssüne geliyor. ${form === 'line' ? 'Savaştasınız!' : `${ANSWER[form].seen}: ${ANSWER[form].answer}.`}`, 'red', 'swords', at, `war${o.id}`, 40)) this.sound.play('alarm'); }
+      if (side === 'war') { const x = coming.look(s.time, near, base); if (x) { this.announce(warning(who, x), 'red', 'swords', at); this.sound.play('alarm'); } }
       else if (side === 'ally') this.announce(`Müttefikin ${who} üssünde. Senin tarafındalar.`, 'green', 'shield', at, `ally${o.id}`, 120);
       else if (side === 'pact') this.announce(`${who} askerleri yakından geçiyor. Aranızda pakt var; saldıramazlar.`, 'green', 'scroll', at, `pact${o.id}`, 90);
       else if (inPeace(s)) this.announce(`${who} askerleri yakında. Barış sürüyor; kimse saldıramaz.`, 'grey', 'dove', at, `calm${o.id}`, 240);

@@ -79,21 +79,21 @@ Denge çalışması durdurulduktan sonra şunlar eklendi; hiçbiri için yeni ö
 
 Yapay zekâ düzen ve harekât kullanmaya başladı ([GDD](GDD.md) 4.1). Yukarıdaki yüzdeler taktiksiz yapay zekâya aittir. Ölçümler `scripts/duel.ts` ile yapıldı; ± değerleri %95 aralığıdır.
 
-**Taktikli yapay zekâ, taktiksiz olana karşı** (aynı halk ve kişilik, 120 maç, tohum 60000): Çırak %64 ±9, Kâşif %79 ±7, Komutan %78 ±7. Komutan'da yalnız düzenler %79, yalnız harekâtlar %65 (tohum 41000). Akın ve kıskaç güç katmıyor, çeşitlilik için var.
+**Taktikli yapay zekâ, taktiksiz olana karşı** (aynı halk ve kişilik, 120 maç, tohum 60000): Çırak %65 ±9, Kâşif %78 ±7, Komutan %81 ±7. Komutan'da yalnız düzenler %74, yalnız harekâtlar %66 (tohum 41000). Akın ve kıskaç güç katmıyor, çeşitlilik için var.
 
 **Oyundaki diziliş** (oyuncunun yerinde bir yapay zekâ, iki komşu; 96 maç, tohum 47000; eşit pay %33, ±10):
 
 | Oyuncunun yerindeki | Çırak | Kâşif | Komutan |
 |---|---|---|---|
 | Taktiksiz, komşular da taktiksiz (önceki sürüm) | %42 | %49 | %51 |
-| Taktiksiz, komşular taktikli | %35 | %36 | %31 |
-| Komutan taktiğiyle, komşular taktikli | %69 | %63 | %58 |
+| Taktiksiz, komşular taktikli | %34 | %39 | %43 |
+| Komutan taktiğiyle, komşular taktikli | %67 | %56 | %58 |
 
-Yani düzen ve harekât kullanmayan oyuncu artık daha çok zorlanır, kullanan belirgin biçimde öne geçer. Oyuncunun yerindeki yapay zekâ seviyenin ekonomi hızında oynar; gerçek bir oyuncu değildir. Paylar sonuçlanan maçlar üzerindendir: Çırak'ta 96 maçın 17–22'si 60 dakikada bitmiyor (taktiklerden önce de 22'ydi).
+Yani düzen ve harekât kullanmayan oyuncu artık daha çok zorlanır, kullanan belirgin biçimde öne geçer. Oyuncunun yerindeki yapay zekâ seviyenin ekonomi hızında oynar; gerçek bir oyuncu değildir. Paylar sonuçlanan maçlar üzerindendir: Çırak'ta 96 maçın 18–22'si 60 dakikada bitmiyor (taktiklerden önce de 22'ydi).
 
 **Çırak'ın ayarı.** İlk ayarda taktikler en çok Çırak'ta güç katıyordu (%94): küçük orduda birlikte varmak her şeyden önemli. Bu yüzden Çırak harekâtı seyrek ve az askerle yapar, geri çekilmeyi bilmez.
 
-**Halklar** (Komutan, 160 maç, tohum 70000 ve 71000): Yayılmacı aynasında Külboyları %54'ten %58'e çıktı. Tüccar aynasında Sancaklılar %44'ten %68'e çıktı: hedefin (%45–55) dışında; oyunda iki Tüccar'ın teke tek kaldığı bir diziliş yok, nedeni araştırılmadı. Dörtlü maçta (80 maç) Külboyları 9'dan 19'a, Yaprakdiller 0'dan 3'e çıktı; Sancaklılar 69'dan 52'ye, Taşocaklılar 62'den 46'ya indi (ortak zafer ikisine de yazılır).
+**Halklar** (Komutan, 160 maç, tohum 70000 ve 71000): Yayılmacı aynasında Külboyları %54'ten %58'e çıktı. Tüccar aynasında Sancaklılar %44'ten %68'e çıktı: hedefin (%45–55) dışında; oyunda iki Tüccar'ın teke tek kaldığı bir diziliş yok, nedeni araştırılmadı. Dörtlü maçta (80 maç) Külboyları 9'dan 25'e, Yaprakdiller 0'dan 6'ya çıktı; Sancaklılar 69'dan 43'e, Taşocaklılar 62'den 37'ye indi (ortak zafer ikisine de yazılır).
 
 **Düzeltilen hata.** Müttefike yardım payı her bakışta yeniden seçildiği için söz verilenin (ordunun yarısı) üstünde asker gidebiliyordu; yola çıkanlar artık paya sayılıyor. Taktikler kapalıyken ve ittifak kurulmayan maçlarda sonuçlar önceki sürümle birebir aynıdır.
 

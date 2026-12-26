@@ -5,6 +5,7 @@ import { pactOf } from './diplomacy';
 import { isVisible } from './fog';
 import { rivalAt } from './operations';
 import { hostile } from './relations';
+import { relicCountdown } from './rules';
 import { CFG_FORMS, canForm } from './tactics';
 import type { Craft, Form, Game, OpKind, Unit } from './types';
 
@@ -75,9 +76,19 @@ export function drill(s: Game, me: number, army: Unit[]): void {
     if (band.length <= CFG.tactics.formNeighbours) continue;
     const foes = facing(s, me, band);
     if (!foes.length && !craft.ready) continue;
-    const form = bestForm(s, band, foes, band[0].form), change = band.filter((u) => u.form !== form);
-    if (change.length) issue(s, me, { type: 'form', units: change.map((u) => u.id), form });
+    // Soldiers who have only just changed see it through, and the others fall in with them.
+    const fresh = band.filter((u) => s.time - (st.formedAt[u.id] ?? -W.holdForm) < W.holdForm);
+    const form = fresh.length * 2 >= band.length ? fresh[0].form : bestForm(s, band, foes, band[0].form), change = band.filter((u) => u.form !== form);
+    if (change.length && issue(s, me, { type: 'form', units: change.map((u) => u.id), form }).ok) for (const u of change) st.formedAt[u.id] = s.time;
   }
+}
+
+/**
+ * Whether a rival's watch over the relic will be complete unless men standing at these places set out now.
+ * Until then there is time to finish a siege or to wait for the rest of the army.
+ */
+export function lastCall(s: Game, from: { x: number; y: number }[]): boolean {
+  return s.relic.owner >= 0 && relicCountdown(s) <= Math.max(0, ...from.map((p) => dist(p, s.relic))) / W.relicPace + W.relicMargin;
 }
 
 /** Operations of this people that are still in the field. */
@@ -92,14 +103,14 @@ export function choose(s: Game, me: number, craft: Craft, size: number, x: numbe
 }
 
 /** Sends a group on an operation. False if it cannot be one, and the group should simply march. */
-export function sortie(s: Game, me: number, units: Unit[], x: number, y: number, walls: boolean, guarded = false, lossLimit?: number): boolean {
+export function sortie(s: Game, me: number, units: Unit[], x: number, y: number, walls: boolean, guarded = false): boolean {
   const craft = craftOf(s, me);
   if (!craft || units.length < CFG.ops.minUnits) return false;
   // Never by accident: an operation is only aimed at people already at war, or at nobody's ground.
   const rival = rivalAt(s, me, x, y);
   if (rival >= 0 && (!s.war[me][rival] || pactOf(s, me, rival))) return false;
   const kind = choose(s, me, craft, units.length, x, y, walls, guarded);
-  if (!kind || !issue(s, me, { type: 'launch', kind, units: units.map((u) => u.id), x, y, lossLimit: lossLimit ?? craft.lossLimit }).ok) return false;
+  if (!kind || !issue(s, me, { type: 'launch', kind, units: units.map((u) => u.id), x, y, lossLimit: craft.lossLimit }).ok) return false;
   s.ai[me].nextOp = s.time + craft.opEvery;
   return true;
 }

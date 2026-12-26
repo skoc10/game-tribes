@@ -19,7 +19,7 @@ export function opponents(race: RaceId): PlayerSetup[] {
 
 const HELP = 'Köylülerin kendiliğinden işe gider ve danışmanın sana sorular sorar.';
 const LEVEL: Record<Difficulty, string> = {
-  cirak: `Komşular ağır gelişir, orduları küçük kalır, taktik değiştirmekte yavaştır. ${HELP}`, kasif: `Komşular orta hızda gelişir, düzen kurar ve kuşatma yapar. ${HELP}`, komutan: 'Komşular tam hızda oynar, bütün düzen ve harekâtları kullanır. Yardım yok, planlarken oyun durmaz.',
+  cirak: `Komşular ağır gelişir, orduları küçük kalır, taktik değiştirmekte yavaştır. ${HELP}`, kasif: `Komşular orta hızda gelişir, düzen kurar ve kuşatma yapar. ${HELP}`, komutan: 'Komşular tam hızda oynar, düzenini çabuk değiştirir ve iki yandan vurabilir. Yardım yok, planlarken oyun durmaz.',
 };
 
 /** The first screen: a living valley behind the choice of people and difficulty. */

@@ -316,9 +316,11 @@ Masa, hedefte *görülen* rakiplere karşı bir tahmin ve nedenini gösterir (ü
 | Bildiği harekâtlar | Meydan Hücumu | + Kuşatma | + Kıskaç, Akın |
 | İki harekât arası | 10 dk | 2,5 dk | — |
 | Yola çıkmadan topladığı ordu | ilk 4 asker | %40 | %70 |
-| Geri döndüğü kayıp | dönmez | %40 | %60 |
+| Geri döndüğü kayıp | dönmez | %40 | %60 (akında %50) |
 
-Oyuncu rakibin taktiğini görür: üssüne yaklaşan ordunun uyarısı kaç asker olduğunu, iki yandan gelip gelmediğini ve düzenini yazar; savaş paneli düzenin ne anlama geldiğini söyler; rapor, rakibin düzeninin ve toplu vuruşunun payını sayar; danışman bununla ilgili soru sorar. Hiçbiri sisin arkasındaki askeri ya da planı ele vermez.
+Bir düzen en az 12 saniye korunur. Akın seyrektir: en az 9 asker ve 4 boşta süvari ister, 4 dakikada birden sık yapılmaz ve yalnızca kendi halkının gördüğü çiftlik ve evlere gider. Rakibin Harabe nöbeti bitmek üzereyken (ancak yetişecek kadar süre kaldığında) kurallar değişir: başka yerdeki ordular da çağrılır, toplanma beklenmez ve kayıpta geri dönülmez. Komşular Savunma Hattı ve Devriye kullanmaz.
+
+Oyuncu rakibin taktiğini görür: üssüne yaklaşan ordunun uyarısı görünen asker sayısını ("en az 8 asker"), iki yandan gelip gelmediğini ve düzenini yazar, sayı katlanınca ya da düzene girdiklerinde yinelenir; savaş paneli düzenin ne anlama geldiğini söyler; rapor, rakibin düzeninin ve toplu vuruşunun payını sayar; danışman bununla ilgili soru sorar. Hiçbiri sisin arkasındaki askeri ya da planı ele vermez.
 
 ### 4.2 Savaş sisi
 

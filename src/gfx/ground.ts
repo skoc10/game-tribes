@@ -80,6 +80,7 @@ export class Ground {
   readonly group = new THREE.Group();
   private fowData: Uint8Array<ArrayBuffer>;
   private fowNow: Float32Array;
+  private soft: Float32Array;
   private fowTex: THREE.DataTexture;
   private wearData: Uint8Array<ArrayBuffer>;
   private wearTex: THREE.DataTexture;
@@ -100,6 +101,7 @@ export class Ground {
 
     const n = s.w * s.h;
     this.fowNow = new Float32Array(n * 2);
+    this.soft = new Float32Array(n);
     this.fowData = new Uint8Array(n * 4);
     this.fowTex = new THREE.DataTexture(this.fowData, s.w, s.h, THREE.RGBAFormat);
     this.fowTex.magFilter = this.fowTex.minFilter = THREE.LinearFilter;
@@ -291,8 +293,12 @@ export class Ground {
     for (let i = 0; i < s.w * s.h; i++) {
       now[i * 2] += (fog.visible[i] - now[i * 2]) * k;
       now[i * 2 + 1] += (fog.explored[i] - now[i * 2 + 1]) * k;
-      data[i * 4] = now[i * 2] * 255;
-      data[i * 4 + 1] = now[i * 2 + 1] * 255;
+    }
+    // Sight is counted in whole tiles; blurring it turns the staircase at its edge into a soft line.
+    for (let c = 0; c < 2; c++) {
+      const a = this.soft;
+      for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const i = y * s.w + x; a[i] = (now[(x ? i - 1 : i) * 2 + c] + now[i * 2 + c] * 2 + now[(x < s.w - 1 ? i + 1 : i) * 2 + c]) / 4; }
+      for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const i = y * s.w + x; data[i * 4 + c] = ((a[y ? i - s.w : i] + a[i] * 2 + a[y < s.h - 1 ? i + s.w : i]) / 4) * 255; }
     }
     this.fowTex.needsUpdate = true;
   }

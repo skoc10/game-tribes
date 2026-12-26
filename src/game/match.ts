@@ -121,7 +121,7 @@ export class Match {
 
   /** On a slow machine the picture gives way before the game does. */
   private ease(gap: number): void {
-    if (gap > 200 || document.hidden || savedQuality() !== 'auto') { this.slow = { sum: 0, n: 0 }; return; }
+    if (gap > 200 || document.hidden || !document.hasFocus() || savedQuality() !== 'auto') { this.slow = { sum: 0, n: 0 }; return; }
     this.slow.sum += gap; this.slow.n++;
     if (this.slow.n < 150) return;
     const mean = this.slow.sum / this.slow.n, i = LEVELS.indexOf(this.world.stage.quality);
@@ -225,7 +225,7 @@ export class Match {
     if (r.needsConfirm && (c.type === 'attack' || c.type === 'launch')) this.question({
       icon: 'swords', title: 'Verdiğin sözü bozmak üzeresin', text: r.reason ?? '', yes: 'Yine de saldır',
       points: [`Güvenilirliğin ${D.betrayalTrust} düşer; müttefikinse ${D.betrayalAllyTrust}`, `${D.traitorSeconds / 60} dakika hain damgası taşırsın ve kimse seninle anlaşmaz`, `Dürüst yol: Diplomasi ekranından anlaşmayı bitir, ${D.noticeSeconds} saniye bekle`],
-      run: () => { if (this.cmd({ ...c, confirm: true }) && c.type === 'launch') this.closePlan(); },
+      run: () => { if (this.cmd({ ...c, confirm: true }) && c.type === 'launch') this.march(c.units); },
     });
     else if (r.reason) this.shell.toast(r.reason, 'close', 'bad');
     return false;
@@ -253,6 +253,8 @@ export class Match {
     this.plan = { kind: 'assault', units: chosen.length ? chosen : this.army().filter((id) => !unitById(this.s, id)!.op), target: null, loss: 0.5, view: null };
     this.drawer = 'ops'; this.placing = null; this.selBuilding = 0; this.sound.play('page');
   }
+  /** The order is given: put the map away and watch them go. */
+  private march(units: number[]): void { this.sound.play('horn'); this.closePlan(); this.drawer = ''; this.select(units); this.focus(units); }
   private closePlan(): void { if (!this.plan) return; this.plan = null; this.unhold(); this.touch(); }
 
   pref(k: string, on: boolean): void { prefs.set(k, on); if (k === 'edge') this.edge = on; if (k === 'guide') this.guideOn = on; this.touch(); }
@@ -297,7 +299,7 @@ export class Match {
       case 'form': this.cmd({ type: 'form', units: this.selUnits, form: arg as Form }); return;
       case 'halt': for (const id of this.selUnits) { const u = unitById(s, id); if (u) this.cmd({ type: 'move', units: [id], x: u.x, y: u.y }); } return;
       // Diplomacy
-      case 'drawer': if (this.plan && arg !== 'ops') this.closePlan(); this.drawer = this.drawer === arg ? '' : (arg as typeof this.drawer); if (this.plan && !this.drawer) this.closePlan(); if (this.drawer) this.sound.play('page'); if (this.drawer === 'battles') for (const b of this.battles.list) b.seen = true; if (this.drawer === 'diplomacy' && this.openRival < 0) this.openRival = s.players.find((p) => p.id !== me && p.alive)?.id ?? -1; return;
+      case 'drawer': if (this.plan && arg !== 'ops') this.closePlan(); this.drawer = this.drawer === arg ? '' : (arg as typeof this.drawer); if (this.plan && !this.drawer) this.closePlan(); if (this.drawer) this.sound.play('page'); if (this.drawer === 'ops' && !this.plan && this.army().length >= CFG.ops.minUnits && !s.ops.some((o) => o.owner === me && o.phase !== 'done')) this.openPlan(); if (this.drawer === 'battles') for (const b of this.battles.list) b.seen = true; if (this.drawer === 'diplomacy' && this.openRival < 0) this.openRival = s.players.find((p) => p.id !== me && p.alive)?.id ?? -1; return;
       case 'rival': this.openRival = this.openRival === n ? -1 : n; return;
       case 'accept': case 'reject': { const [from, kind] = arg.split('-'); this.cmd({ type: 'answerPact', from: Number(from), accept: a === 'accept', alliance: kind === 'a' }); return; }
       case 'pact': if (this.cmd({ type: 'proposePact', to: n })) this.sound.play('page'); return;
@@ -321,7 +323,7 @@ export class Match {
       case 'launch': {
         const p = this.plan; if (!p) return;
         if (!p.target) { this.shell.toast('Önce haritada bir hedef seç.', 'flag'); return; }
-        if (this.cmd({ type: 'launch', kind: p.kind, units: p.units, x: p.target.x, y: p.target.y, lossLimit: p.loss })) { this.sound.play('horn'); this.select(p.units); this.closePlan(); }
+        if (this.cmd({ type: 'launch', kind: p.kind, units: p.units, x: p.target.x, y: p.target.y, lossLimit: p.loss })) this.march(p.units);
         return;
       }
       case 'recall': this.cmd({ type: 'recall', op: n }); return;

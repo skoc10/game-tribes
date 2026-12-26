@@ -296,7 +296,7 @@ export class World {
       if (!u || u.op) continue;
       const o = u.order;
       if (o.kind === 'attack' && !o.building) { const t = this.crew.actors.get(o.target); if (t && t.shown && !target.has(`u${o.target}`)) { target.add(`u${o.target}`); this.marks.add(MARK.spikes, t.x, t.z, 0.52 + Math.sin(now / 160) * 0.03, 0xff5a45, 1, 0, 1.2); } }
-      if ((o.kind === 'move' || o.kind === 'attackMove') && target.size < 24) { const k = `${Math.floor(o.x * 2)},${Math.floor(o.y * 2)}`; if (!target.has(k)) { target.add(k); this.marks.add(MARK.flag, o.x, o.y, 0.13, o.kind === 'move' ? 0xbfe6a0 : 0xffb48a, 0.8); } }
+      if ((o.kind === 'move' || o.kind === 'attackMove') && !u.target && target.size < 24) { const k = `${Math.floor(o.x * 2)},${Math.floor(o.y * 2)}`; if (!target.has(k)) { target.add(k); this.marks.add(MARK.flag, o.x, o.y, 0.13, o.kind === 'move' ? 0xbfe6a0 : 0xffb48a, 0.8); } }
     }
     for (const [id, ring] of [[sc.building, 1], [hov?.building ?? 0, 0.55]] as const) {
       const b = id ? buildingById(s, id) : undefined;
@@ -372,7 +372,7 @@ export class World {
       if (!(hurt || hov || (sel && sc.bars)) && !(near > 0.72 && a.owner === this.me)) continue;
       const p = proj(a.x, a.y + tall * a.scale + 0.12, a.z), w = clamp((a.cls === 'hero' ? 22 : 15) * zoom, 14, 52), f = u.hp / max;
       if (hurt || hov || sel) o.bar(p.x, p.y, w, f, a.owner === this.me ? (f > 0.5 ? '#79c96a' : f > 0.25 ? '#f0b04a' : '#ee6a50') : SIDE[this.side(a.owner)].css, near > 0.4 ? 4 : 3);
-      if (hov || (near > 0.72 && a.owner === this.me && (a.cls === 'hero' || a.cls === 'villager' || sel))) o.label(p.x, p.y - 10, hov && a.owner !== this.me ? UNITS[u.type].name : sc.nameOf(u), hov && a.owner !== this.me ? SIDE[this.side(a.owner)].css : '#fdf1d3', 12.5);
+      if (hov || (near > 0.72 && a.owner === this.me && (a.cls === 'hero' || a.cls === 'villager' || (sel && sc.units.size <= 3)))) o.label(p.x, p.y - 10, hov && a.owner !== this.me ? UNITS[u.type].name : sc.nameOf(u), hov && a.owner !== this.me ? SIDE[this.side(a.owner)].css : '#fdf1d3', 12.5);
     }
     if (sc.verdict) { const p = proj(sc.verdict.x, sc.verdict.y, sc.verdict.z); if (p.on) o.verdict(p.x, p.y - 26, sc.verdict.v); }
     o.floats(now, proj);

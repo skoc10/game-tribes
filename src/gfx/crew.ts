@@ -37,11 +37,21 @@ export interface CrewEvents {
 const WHITE = new THREE.Color(1, 1, 1);
 
 /** All copies of one body part, drawn in a single call. */
+/** Paints people who stand behind something as a flat shape in their side's colour, so nobody is lost behind a tree or a roof. */
+const BEHIND = new THREE.ShaderMaterial({
+  // Drawn after the land and buildings but before the people, so it only ever compares with what hides them.
+  depthFunc: THREE.GreaterDepth, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: 'attribute vec3 iTeam; attribute float iFlash; varying vec3 vTeam; void main() { vTeam = iTeam; gl_Position = iFlash < 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'varying vec3 vTeam; void main() { gl_FragColor = vec4(mix(vTeam, vec3(1.0), 0.22), 0.62); }',
+});
+const SHOWN_BEHIND = /:(torso|head|hbody|hhead)$/;
+
 class Bucket {
   mesh: THREE.InstancedMesh;
+  private behind: THREE.InstancedMesh | null = null;
   n = 0;
   private team!: THREE.InstancedBufferAttribute; private skin!: THREE.InstancedBufferAttribute; private flash!: THREE.InstancedBufferAttribute;
-  constructor(private source: THREE.BufferGeometry, private material: THREE.Material, private home: THREE.Object3D, private room = 16) { this.mesh = this.make(); }
+  constructor(private source: THREE.BufferGeometry, private material: THREE.Material, private home: THREE.Object3D, private ghost: boolean, private room = 16) { this.mesh = this.make(); }
 
   private make(): THREE.InstancedMesh {
     const g = new THREE.BufferGeometry();
@@ -53,8 +63,14 @@ class Bucket {
     g.setAttribute('iTeam', this.team); g.setAttribute('iSkin', this.skin); g.setAttribute('iFlash', this.flash);
     const m = new THREE.InstancedMesh(g, this.material, this.room);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.renderOrder = 1;
     this.home.add(m);
+    if (this.ghost) {
+      this.behind?.removeFromParent();
+      const b = this.behind = new THREE.InstancedMesh(g, BEHIND, this.room);
+      b.instanceMatrix = m.instanceMatrix; b.frustumCulled = false; b.count = 0; b.renderOrder = 0.5;
+      this.home.add(b);
+    }
     return m;
   }
 
@@ -74,6 +90,7 @@ class Bucket {
 
   flush(): void {
     this.mesh.count = this.n; this.mesh.visible = this.n > 0;
+    if (this.behind) { this.behind.count = this.n; this.behind.visible = this.n > 0; }
     if (this.n) { this.mesh.instanceMatrix.needsUpdate = true; this.team.needsUpdate = true; this.skin.needsUpdate = true; this.flash.needsUpdate = true; }
     this.n = 0;
   }
@@ -277,7 +294,7 @@ export class Crew {
 
   private bucket(key: string, make: () => THREE.BufferGeometry | undefined): Bucket | null {
     let b = this.buckets.get(key);
-    if (!b) { const g = make(); if (!g) return null; b = new Bucket(g, this.material, this.group); this.buckets.set(key, b); }
+    if (!b) { const g = make(); if (!g) return null; b = new Bucket(g, this.material, this.group, SHOWN_BEHIND.test(key)); this.buckets.set(key, b); }
     return b;
   }
 
@@ -426,12 +443,13 @@ export class Crew {
   /** Draws everyone in sight of the player and of the camera. */
   draw(now: number, inView: (x: number, y: number, z: number) => boolean, flashes: Map<number, number>): void {
     const byId = new Map(this.s.units.map((u) => [u.id, u]));
-    const one = (a: Actor) => {
+    const one = (a: Actor, guest = false) => {
       if (!a.shown || !inView(a.x, a.y, a.z)) return;
       const u = byId.get(a.id), born = clamp((now - a.bornAt) / 450, 0, 1), age = a.act === 'fall' ? (now - a.fellAt) / 1000 : 0;
       const gone = smooth(0.75, 1.75, age), size = a.scale * (0.35 + 0.65 * smooth(0, 1, born)) * (1 - gone * 0.75);
       const hurt = now > a.hitAt ? 1 - smooth(0, 0.22, (now - a.hitAt) / 1000) : 0;
-      const flash = Math.max(hurt * 0.55, gone * 0.95, flashes.get(a.id) ?? 0), team = this.colors[a.owner] ?? WHITE, skin = this.skins[Math.floor(hash(a.id, 11) * this.skins.length)];
+      // Below zero means: no outline through walls. People who belong to a building are not lost behind it.
+      const flash = guest ? -1 : Math.max(hurt * 0.55, gone * 0.95, flashes.get(a.id) ?? 0), team = this.colors[a.owner] ?? WHITE, skin = this.skins[Math.floor(hash(a.id, 11) * this.skins.length)];
       this.e.set(0, a.heading, 0);
       this.m.root.compose(this.v.set(a.x, a.y + gone * 0.35, a.z), this.q.setFromEuler(this.e), new THREE.Vector3(size, size, size));
       if (a.cls === 'beast') return this.drawBeast(a, u, now, this.m.root, flash, false, team);
@@ -441,7 +459,7 @@ export class Crew {
     };
     for (const a of this.actors.values()) one(a);
     for (const a of this.falling) one(a);
-    for (const [k, a] of this.guests) if (now - a.seen > 400) this.guests.delete(k); else one(a);
+    for (const [k, a] of this.guests) if (now - a.seen > 400) this.guests.delete(k); else one(a, true);
     for (const b of this.buckets.values()) b.flush();
   }
 }

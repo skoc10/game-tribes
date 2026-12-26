@@ -42,11 +42,12 @@ export class Chronicle {
   /** One question worth thinking about, drawn from what actually happened. No marks, no lesson. */
   question(battles: Battles): string {
     const min = (t: number) => `${Math.max(1, Math.round(t / 60))}. dakikada`, won = this.s.winner === this.me || this.s.coWinner === this.me;
+    const long = (n: number) => (n < 90 ? `${Math.round(n)} saniye` : `${Math.round(n / 60)} dakika`);
     const starved = this.stretch((x) => x.t > 90 && x.food < 40), idle = this.stretch((x) => x.idle >= 2), full = this.stretch((x) => x.full), rich = this.stretch((x) => x.food + x.wood > 1500);
     const lost = battles.list.filter((b) => b.outcome === 'lost').sort((a, b) => b.mine.men.size - a.mine.men.size)[0];
     const pick: [number, string][] = [
-      [starved.longest / 45, `${min(starved.from)} yiyeceğin bitti ve ${Math.round(starved.longest)} saniye az kaldı. O sırada köylülerin neredeydi?`],
-      [full.longest / 60, `${min(full.from)} nüfus sınırın doldu ve ${Math.round(full.longest)} saniye öyle kaldı. Yeni bir ev neyi değiştirirdi?`],
+      [starved.longest / 45, `${min(starved.from)} yiyeceğin bitti ve ${long(starved.longest)} az kaldı. O sırada köylülerin neredeydi?`],
+      [full.longest / 60, `${min(full.from)} nüfus sınırın doldu ve ${long(full.longest)} öyle kaldı. Yeni bir ev neyi değiştirirdi?`],
       [idle.longest / 60, `${min(idle.from)} köylülerin bir süre boş kaldı. Onlara hangi işi verirdin?`],
       [rich.longest / 100, `${min(rich.from)} çok kaynağın birikmişti. Onu neye harcasaydın maç nasıl giderdi?`],
       [lost ? 1.4 : 0, lost ? `${min(lost.start)} ${lost.place.toLocaleLowerCase('tr')} çevresinde yenildin. ${lost.question}` : ''],

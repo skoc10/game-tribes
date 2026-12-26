@@ -14,13 +14,16 @@ export class Shell {
   private part = (cls: string): HTMLElement => node(cls, this.root);
   private top = this.part('top');
   private left = this.part('left');
-  private fight = this.part('battle');
+  /** Everything that speaks up during play stands in one column, so messages never cover each other. */
+  private news = this.part('news');
   private drawer = this.part('drawer');
   private bottom = this.part('bottom');
   private dock = this.part('dock');
   readonly map = this.part('map');
-  private banner = this.part('banner');
-  private toasts = this.part('toasts');
+  private still = node('still', this.news);
+  private banner = node('banner', this.news);
+  private fight = node('battle', this.news);
+  private toasts = node('toasts', this.news);
   private over = this.part('over');
   private tipBox = this.part('tip');
   private tipFor: Element | null = null;
@@ -69,6 +72,7 @@ export class Shell {
     const m = this.m;
     this.root.classList.toggle('planning', !!m.plan); this.root.classList.toggle('placing', !!m.placing); this.root.classList.toggle('open', !!m.drawer); this.root.classList.toggle('stopped', m.paused);
     morph(this.top, topHtml(m)); morph(this.left, leftHtml(m)); morph(this.fight, battleHtml(m)); morph(this.dock, dockHtml(m));
+    this.still.textContent = m.plan ? 'Oyun durdu · rahatça planla' : 'Duraklatıldı · emir verebilirsin';
     const bottom = bottomHtml(m);
     morph(this.bottom, bottom); this.bottom.classList.toggle('empty', !bottom);
     morph(this.drawer, m.drawer === 'diplomacy' ? diplomacyHtml(m) : m.drawer === 'ops' ? opsHtml(m) : m.drawer === 'battles' ? battlesHtml(m) : '');

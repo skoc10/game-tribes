@@ -63,7 +63,7 @@ export function matter(o: MatterOptions = {}): THREE.MeshLambertMaterial {
         uniform float uTime; varying vec3 vWorld; varying float vGlow;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
         vGlow = aFx.z;
-        ${o.crew ? `vFlash = iFlash;
+        ${o.crew ? `vFlash = max(iFlash, 0.0);
         vColor.rgb *= aFx.x > 1.5 ? iSkin : aFx.x > 0.5 ? iTeam : vec3(1.0);` : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         {

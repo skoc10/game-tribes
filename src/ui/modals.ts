@@ -33,7 +33,7 @@ export function rite(s: Game, kind: Rite, a: number, b: number, sound: (n: 'seal
   if (good) { setTimeout(() => sound('seal'), 750); setTimeout(() => sound('seal'), 1250); } else sound('drum');
   const shut = () => { e.classList.add('gone'); setTimeout(() => e.remove(), 350); };
   e.addEventListener('pointerdown', shut);
-  setTimeout(shut, good ? 6500 : 4800);
+  setTimeout(shut, good ? 6000 : 3800);
 }
 
 export function confirmHtml(m: Match): string {
@@ -59,7 +59,8 @@ export function menuHtml(m: Match): string {
 export function resultHtml(m: Match): string {
   const s = m.s, me = m.me, out = !s.players[me].alive, won = s.winner === me || s.coWinner === me, allyWin = won && s.coWinner >= 0;
   const how = s.winKind === 'relic' ? `Kadim Harabe'yi ${CFG.relic.holdToWin / 60} dakika elinde tuttu.` : 'ayakta kalan son halk oldu.';
-  const line = s.winner < 0 ? 'Ana Merkez\'in yıkıldı ve zamanında yenisini kuramadın.' : s.coWinner >= 0 && s.winKind === 'conquest' ? `${esc(short(s, s.winner))} ve ${esc(short(s, s.coWinner))} ayakta kalan son iki halk oldu.` : `${esc(short(s, s.winner))} ${how}${s.coWinner >= 0 ? ` Müttefiki ${esc(short(s, s.coWinner))} de kazandı.` : ''}`;
+  const line = s.winner === me && s.winKind === 'relic' ? `Kadim Harabe'yi ${CFG.relic.holdToWin / 60} dakika elinde tuttun.${s.coWinner >= 0 ? ` Müttefikin ${esc(short(s, s.coWinner))} de kazandı.` : ''}`
+    : s.winner === me && s.coWinner < 0 ? 'Ayakta kalan son halk sensin.' : s.winner < 0 ? 'Ana Merkez\'in yıkıldı ve zamanında yenisini kuramadın.' : s.coWinner >= 0 && s.winKind === 'conquest' ? `${esc(short(s, s.winner))} ve ${esc(short(s, s.coWinner))} ayakta kalan son iki halk oldu.` : `${esc(short(s, s.winner))} ${how}${s.coWinner >= 0 ? ` Müttefiki ${esc(short(s, s.coWinner))} de kazandı.` : ''}`;
   const c = m.chron, sm: Sample[] = c.samples, times = sm.map((x) => x.t), rivals = s.players.map((p) => p.id);
   const res = chart({ title: 'Kaynakların', note: 'elindeki miktar, dakikalara göre', times, series: [{ name: 'Yiyecek', css: 'var(--s1)', values: sm.map((x) => x.food) }, { name: 'Odun', css: 'var(--s2)', values: sm.map((x) => x.wood), dash: '6 3' }, { name: 'Kristal', css: 'var(--s3)', values: sm.map((x) => x.crystal), dash: '2 3' }] });
   const army = chart({ title: 'Ordular', note: 'asker sayısı, dakikalara göre', times, series: rivals.map((p) => ({ name: p === me ? 'Sen' : short(s, p), css: SEAT[p], values: sm.map((x) => x.army[p] ?? 0), dash: ['', '6 3', '2 3', '8 3 2 3'][p] })) });

@@ -33,7 +33,7 @@ export class Menu {
   constructor(host: HTMLElement, sound: Sound, start: (o: GameOptions) => void) {
     const s = createGame({ seed: 77, difficulty: 'komutan', peaceSeconds: 9999, players: (['sancak', 'tasocak', 'kul'] as RaceId[]).map((race) => ({ race, isAI: true })) });
     for (let i = 0; i < 1500; i++) step(s);
-    const w = this.world = new World(host, s, 0, () => {}); w.reveal = true;
+    const w = this.world = new World(host, s, 0, () => {}); w.reveal = true; w.over.canvas.style.display = 'none';
     const q = savedQuality(); w.stage.setQuality(q === 'auto' ? 'medium' : q);
     for (const f of s.fog) { f.visible.fill(1); f.explored.fill(1); }
     const none: Scene = { me: 0, units: new Set(), building: 0, hover: null, placing: null, drag: null, plan: null, bars: false, paused: false, verdict: null, nameOf: () => '' }, home = s.bases[0];

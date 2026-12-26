@@ -48,8 +48,8 @@ function rival(m: Match, o: number): string {
   const g1 = guess(s, me, o, false), g2 = guess(s, me, o, true), open = m.openRival === o;
   const pos = (v: number) => `${(v + 100) / 2}%`;
   const acts: string[] = [];
-  if (!pact || pact.until - s.time <= T.noticeSeconds) acts.push(`<button class="${g1.ok ? 'good' : 'off'}" data-act="pact:${o}" ${tip(pact ? 'Paktı yenile' : 'Saldırmazlık Paktı', `${T.pactSeconds / 60} dakika birbirinize saldıramazsınız. Süresi dolunca ikinizin de güvenilirliği artar.`, g1.text)}>${icon('scroll', 20)}<span><b>${pact ? 'Paktı yenile' : 'Pakt teklif et'}</b><small>${esc(g1.text)}</small></span></button>`);
-  if (pact && pact.endsAt < 0 && !pact.allied && allyOf(s, me) < 0) acts.push(`<button class="${g2.ok ? 'good' : 'off'}" data-act="ally:${o}" ${tip('Askeri İttifak', 'Biriniz saldırıya uğrarsa öbürü yardıma gelir. Biriniz kazanırsa ikiniz kazanırsınız. En fazla bir müttefikin olur.', g2.text)}>${icon('shield', 20)}<span><b>İttifak teklif et</b><small>${esc(g2.text)}</small></span></button>`);
+  if (!pact || pact.until - s.time <= T.noticeSeconds) acts.push(`<button class="full ${g1.ok ? 'good' : 'off'}" data-act="pact:${o}" ${tip(pact ? 'Paktı yenile' : 'Saldırmazlık Paktı', `${T.pactSeconds / 60} dakika birbirinize saldıramazsınız. Süresi dolunca ikinizin de güvenilirliği artar.`, g1.text)}>${icon('scroll', 20)}<span><b>${pact ? 'Paktı yenile' : 'Pakt teklif et'}</b><small>${esc(g1.text)}</small></span></button>`);
+  if (pact && pact.endsAt < 0 && !pact.allied && allyOf(s, me) < 0) acts.push(`<button class="full ${g2.ok ? 'good' : 'off'}" data-act="ally:${o}" ${tip('Askeri İttifak', 'Biriniz saldırıya uğrarsa öbürü yardıma gelir. Biriniz kazanırsa ikiniz kazanırsınız. En fazla bir müttefikin olur.', g2.text)}>${icon('shield', 20)}<span><b>İttifak teklif et</b><small>${esc(g2.text)}</small></span></button>`);
   for (const k of ['food', 'wood'] as const) acts.push(`<button class="${s.players[me].res[k] < T.giftAmount ? 'off' : ''}" data-act="gift:${o}-${k}" ${tip('Hediye gönder', `${T.giftAmount} ${k === 'food' ? 'yiyecek' : 'odun'} gider. İlişki ${gain > 0 ? `+${gain}` : 'şimdilik artmaz'}.`, `${T.giftWindow / 60} dakikada en çok +${T.giftRelationMax} kazanılır; kalan: +${left}`)}>${icon('gift', 20)}<span><b>${T.giftAmount} ${k === 'food' ? 'yiyecek' : 'odun'}</b><small>${gain > 0 ? `İlişki +${gain}` : 'İlişki şu an artmaz'}</small></span></button>`);
   if (pact && pact.endsAt < 0) acts.push(`<button data-act="endpact:${o}" ${tip(pact.allied ? 'İttifakı bitir' : 'Paktı bitir', `${T.noticeSeconds} saniye önceden haber verirsin. Dürüst yol budur.`, `Güvenilirlik −${T.noticePenalty}`)}>${icon('back', 18)}<span><b>${pact.allied ? 'İttifakı bitir' : 'Paktı bitir'}</b><small>Güvenilirlik −${T.noticePenalty}</small></span></button>`);
   if (!pact && !war) acts.push(`<button class="bad ${inPeace(s) ? 'off' : ''}" data-act="askwar:${o}" ${tip('Savaş ilan et', `İlişki −${T.warRelation}. Müttefiki varsa o da sana karşı savaşa girer.`, inPeace(s) ? 'Barış bitmeden savaş ilan edilemez.' : '')}>${icon('swords', 20)}<span><b>Savaş ilan et</b><small>İlişki −${T.warRelation}</small></span></button>`);
@@ -79,13 +79,14 @@ export function diplomacyHtml(m: Match): string {
 // --- operations --------------------------------------------------------------------------------------------
 
 const STEPS: Record<OpKind, OpPhase[]> = { assault: ['gather', 'march', 'strike', 'return'], pincer: ['gather', 'march', 'strike', 'return'], raid: ['gather', 'march', 'strike', 'return'], siege: ['gather', 'march', 'strike', 'return'], defend: ['march', 'hold'], patrol: ['gather', 'march'] };
+const SHORT: Record<OpPhase, string> = { gather: 'Toplan', march: 'Yürü', strike: 'Vur', hold: 'Tut', return: 'Dön', done: 'Bitti' };
 const LOSS = [[0.25, 'Dörtte biri'], [0.5, 'Yarısı'], [0.75, 'Dörtte üçü'], [0, 'Dönmesin']] as const;
 
 function active(m: Match, o: Operation): string {
   const s = m.s, left = o.wings.flatMap((w) => w.units).filter((id) => unitById(s, id)).length, steps = STEPS[o.kind], at = steps.indexOf(o.phase);
   const over = o.phase === 'done';
   return `<section class="op ${over ? `over ${o.result}` : ''}" data-key="op${o.id}"><div class="ohead">${icon(OP[o.kind].icon, 26)}<div><b>${OP_NAME[o.kind]}</b><small>${over ? { won: 'Başarıldı', lost: 'Geri döndü', stopped: 'Durduruldu', '': 'Bitti' }[o.result] : PHASE[o.phase]} · ${left}/${o.start} asker</small></div></div>
-    <ol>${steps.map((x, i) => `<li class="${over || i < at ? 'past' : i === at ? 'now' : ''}">${PHASE[x].replace(/ıyor|iyor|uyor|üyor|yor/, '')}</li>`).join('')}</ol>
+    <ol>${steps.map((x, i) => `<li class="${over || i < at ? 'past' : i === at ? 'now' : ''}">${SHORT[x]}</li>`).join('')}</ol>
     <i class="bar ${left / o.start < 0.5 ? 'red' : 'teal'}"><b style="width:${(left / Math.max(1, o.start)) * 100}%"></b></i>
     ${over ? '' : `<div class="row"><button data-act="opsee:${o.id}">${icon('eye', 15)} Göster</button><button data-act="opsel:${o.id}">Seç</button>${o.phase === 'return' ? '' : `<button data-act="recall:${o.id}" ${tip('Geri çağır', 'Herkes üsse döner.')}>${icon('back', 15)} Geri çağır</button>`}</div>`}</section>`;
 }

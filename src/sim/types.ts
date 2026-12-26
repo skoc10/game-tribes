@@ -49,6 +49,58 @@ export interface Unit {
   camp: number;
   /** Race multiplier on hit points, fixed when the unit is created. */
   hpMult: number;
+  /** How the soldier behaves when left to itself, and the shape it fights in. */
+  stance: Stance; form: Form;
+  /** Whether enough comrades stand close enough for the formation's effects to apply right now. */
+  inForm: boolean;
+  /** Where a defending soldier returns to after a fight. */
+  postX: number; postY: number;
+  /** Operation this unit belongs to, 0 if none. */
+  op: number;
+  /** Speed limit while marching with others, 0 for none. */
+  pace: number;
+  /** Momentum of a coordinated charge: ready from the signal, and from the first blow it lasts until surgeUntil. */
+  charge: boolean; surgeUntil: number;
+}
+
+/** attack: chase what comes near. defend: fight nearby, then return to the post. hold: never leave the spot. */
+export type Stance = 'attack' | 'defend' | 'hold';
+/** line: the plain battle line. wedge: hits hard. shield: shrugs off arrows. loose: hard to hit from afar. */
+export type Form = 'line' | 'wedge' | 'shield' | 'loose';
+
+/**
+ * What happened during the last tick, for whoever is watching (graphics, sound, battle reports).
+ * Nothing in the simulation reads it back.
+ */
+export type Fx =
+  | { kind: 'strike'; from: number; owner: number; cls: string; x: number; y: number; to: number; toOwner: number; toCls: string;
+      building: boolean; tx: number; ty: number; dmg: number; mult: number; ranged: boolean; kill: boolean }
+  | { kind: 'death'; id: number; owner: number; type: string; x: number; y: number }
+  | { kind: 'razed'; id: number; owner: number; type: string; tx: number; ty: number }
+  | { kind: 'spawn'; id: number; owner: number; type: string; x: number; y: number }
+  | { kind: 'built'; id: number; owner: number; type: string };
+
+export type OpKind = 'assault' | 'pincer' | 'raid' | 'siege' | 'defend' | 'patrol';
+export type OpPhase = 'gather' | 'march' | 'strike' | 'hold' | 'return' | 'done';
+export interface Point { x: number; y: number }
+/** Part of an operation's force, with the points it passes through: assembly, way points, jump-off, target. */
+export interface Wing { units: number[]; route: Point[]; leg: number }
+export interface Operation {
+  id: number; owner: number; kind: OpKind; x: number; y: number;
+  /** Rival whose ground this operation goes to, -1 if none. */
+  target: number;
+  phase: OpPhase;
+  /** Game time the current phase began, and the operation itself. */
+  since: number; started: number;
+  wings: Wing[];
+  /** Soldiers at the start (scaled down when some are called away), and the share of losses at which the rest turn back (0 = never). */
+  start: number; lossLimit: number;
+  home: Point;
+  /** Seconds since the last contact with an enemy around the target. */
+  quiet: number;
+  /** How long the strike has gone without a blow (slower while walking), and whether there has been one at all. */
+  still: number; struck: boolean;
+  result: '' | 'won' | 'lost' | 'stopped';
 }
 
 /** Owner id of neutral creatures. */
@@ -118,6 +170,9 @@ export interface Game {
   ai: AIState[];
   /** Units brought to zero this tick; they are removed once every unit has acted. */
   fallen: { unit: Unit; killer: number }[];
+  /** Emptied at the start of every tick. */
+  fx: Fx[];
+  ops: Operation[];
 }
 
 export interface Pact {

@@ -282,9 +282,37 @@ Dördüncü köşe — **Kuşatma ve Büyü:** Binalara ve kümelenmiş piyade/o
 
 **Arayüz kuralı.** Oyuncu bir birim seçip düşmanın üzerine geldiğinde yeşil yukarı ok (üstünsün), gri çizgi (denk) ya da kırmızı aşağı ok (zayıfsın) görür. Renk körlüğü için şekil ve renk birlikte kullanılır.
 
+**Duruşlar.** Her askere bir duruş verilir: *Saldır* (yaklaşanı kovalar), *Savun* (yakınına gelenle dövüşür, en çok 6 karo uzaklaşıp yerine döner), *Yerini koru* (kıpırdamaz, menziline girene vurur). Varsayılan *Saldır*'dır.
+
+**Düzenler.** Bir düzen, yanında aynı düzende en az 3 asker varken işler (*Dağınık*'ta tersine, çok yakında en fazla 1 asker olmalıdır). Okçular *Kama*'ya, okçular ve süvariler *Kalkan duvarı*'na katılmaz; arkada kendi saflarında kalırlar. Panel kaç askerde etkin olduğunu gösterir. Hiçbir düzen her durumda en iyisi değildir: *Kama* yakın dövüşte, *Kalkan duvarı* ve *Dağınık* okçulara karşı işe yarar.
+
+| Düzen | Verdiği hasar | Yakın dövüşten aldığı | Oklardan aldığı | Hız |
+|---|---|---|---|---|
+| **Saf** | — | — | — | — |
+| **Kama** | +%20 | — | +%25 | — |
+| **Kalkan duvarı** | −%10 | −%5 | −%40 | −%10 |
+| **Dağınık** | — | +%10 | −%40 | — |
+
+**Harekâtlar.** En az 3 askerle Harekât masasından planlanır; Çırak ve Kâşif'te plan yapılırken oyun durur. Saldırı harekâtları aynı sırayı izler: *toplan → yürü → vur → dön*. Kuvvet en yavaşın hızında birlikte yürür, vuruş aynı anda başlar ve her askerin hasarı ilk vuruşundan sonra 10 saniye boyunca +%20'dir. Oyuncu kaybın hangi oranında geri dönüleceğini baştan seçer. Aynı anda en fazla 4 harekât yürür. Hedefe yol bulunamazsa kuvvet beklemek yerine geri döner.
+
+| Harekât | Ne yapar | Ne zaman |
+|---|---|---|
+| Meydan Hücumu | Toplanır, birlikte yürür, aynı anda vurur | Sayıca üstünken |
+| Kıskaç Harekâtı | İki kola ayrılır, iki yandan aynı anda vurur | Rakip bir yere yığılmışken |
+| Akın | Dolanarak vurur, 30 saniye sonra döner | Az askerle rahatsız etmek için |
+| Kuşatma | Hedefe en yakın binadan başlar; yardıma gelen askerlere döner | Bir üssü yıkmak için |
+| Savunma Hattı | Yerleşir, gelenle dövüşür, yerine döner | Harabe ya da üs için |
+| Devriye | İki nokta arasında gidip gelir | Geleni erken görmek için |
+
+Masa, hedefte *görülen* rakiplere karşı bir tahmin ve nedenini gösterir (üstünsün / başa baş / riskli); görülmeyen yer için tahmin yapmaz ve izci önerir. Savaşta olunmayan bir halkın toprağına harekât savaş ilanıdır ve düğme bunu önceden söyler.
+
+**Savaş raporları.** Biten her savaş için sonucu, kayıpları ve en etkili en çok üç nedeni (üçgen, sayı, düzen, harekât, kahraman) yazan kısa bir rapor ve tek bir soru gösterilir.
+
+**Not.** Yapay zekâ düzen ve harekât kullanmaz; birlikleri *Saldır* duruşunda ve *Saf* düzenindedir. Bu yüzden yapay zekâ maçlarıyla ölçülen denge değişmemiştir, ama oyuncu yeni bir üstünlük kazanır. Zorluk ayarının buna göre gözden geçirilmesi gerekir.
+
 ### 4.2 Savaş sisi
 
-- Keşfedilmemiş alan siyah, keşfedilip şu an görülmeyen alan gri (binalar son görüldüğü haliyle) görünür.
+- Keşfedilmemiş alan siyah, keşfedilip şu an görülmeyen alan gri görünür. Oradaki binalar son görüldükleri haliyle çizilir; yıkılan bina haritadan hemen silinir.
 - Görüş sağlayanlar: birimler, binalar, Gözcü Direği/Kulesi, Yaşam Ağacı, müttefik görüşü (yalnızca Askeri İttifak'ta).
 - Ormandaki Yaprakdil birimleri saldırana dek görünmez; kuleler ve kahramanlar onları yakın mesafede açığa çıkarır.
 
@@ -525,7 +553,7 @@ Zorluk, yapay zekâya haksız avantaj vererek değil; karar kalitesi, tempo ve y
 
 ### 6.2 Adım 2 — Dijital MVP
 
-**Teknoloji önerisi:** TypeScript + Phaser 3 + Vite, web tarayıcıda. Kurulum gerektirmez; test için bağlantı paylaşmak yeterlidir.
+**Teknoloji:** TypeScript + Three.js + Vite, web tarayıcıda (ilk sürüm Phaser 3 ile yapılmıştı; yakınlaştıkça ayrıntı görülebilsin diye çizim 3B'ye taşındı). Kurulum gerektirmez; test için bağlantı paylaşmak yeterlidir.
 
 **Mimari ilkeler:**
 - Birim, bina ve halk değerleri kodda değil **veri dosyalarında** (JSON) tutulur; denge ayarı kod değiştirmeden yapılır.
@@ -556,7 +584,9 @@ Zorluk, yapay zekâya haksız avantaj vererek değil; karar kalitesi, tempo ve y
 
 **Sonradan eklenen: Askeri İttifak (sade hali).** Oyuncu isteği ve arena değerlendirmesi üzerine MVP'ye alındı. Tam oyundaki tanımdan farkları: yürürlükteki bir Saldırmazlık Paktı'nın üzerine kurulur ve onunla birlikte biter (kurulunca pakt en az 10 dakikaya uzar, pakt gibi yenilenir ve 60 sn bildirimle bitirilir); koşul İlişki ≥ 40 ve iki tarafta Güvenilirlik ≥ 50; çağ şartı ve ortak görüş yoktur. Etkileri: müttefike savaş açılırsa yapay zekâ müttefik saldırana savaş açar (onunla paktı varsa önce bildirimle bitirir) ve ordusunun yarısını müttefikin üssüne gönderir; oyuncu müttefikse 2 dakika içinde savaşa girmezse İlişki −20, Güvenilirlik −5; müttefikler Harabe'de birbirini engellemez ve nöbeti birlikte tutar; biri kazanırsa ya da ayakta yalnızca iki müttefik kalırsa Ortak Zafer; müttefike habersiz saldırmak Güvenilirlik −40. Yapay zekâ ihanet etmez. Savaş ittifaktan önce başlamışsa da çağrı geçerlidir. İttifak bildirim verildiği an biter (pakt bildirim süresini doldurur). Ayakta üçten az halk kalmışsa yeni ittifak kurulamaz; yapay zekâ Harabe sahibiyle ittifak kurmaz. İki yapay zekâ kendi arasında yalnızca ikisinden biri üçüncü bir halkla savaştaysa ittifak kurar; oyuncunun teklifini Tüccar barışta da kabul eder. Zincirleme yoktur: savunmaya gelen müttefike karşı saldıranın müttefiki çağrılmaz.
 
-**Kapsam dışı (sonraya):** Çağ III–IV, taş, kuşatma ve büyücü, sur ve kuleler, harita olayları, Büyük Anıt, Ticaret Anlaşması, kahraman yetenekleri, özel birim ve özel binalar, Yaprakdiller ve Taşocaklılar, diğer zorluklar, öğretici görevler, tam Strateji Karnesi.
+**Sonradan eklenen: duruş, düzen, harekât ve Karne.** Oyuncu isteği üzerine 4.1'deki duruşlar, düzenler, harekâtlar ve savaş raporları, 5.4'teki Strateji Karnesi (taş olmadan, üç kaynakla) ve maç içinde ilerleyen on adımlık bir rehber eklendi.
+
+**Kapsam dışı (sonraya):** Çağ III–IV, taş, kuşatma birimi ve büyücü, sur ve kuleler, harita olayları, Büyük Anıt, Ticaret Anlaşması, kahraman yetenekleri, özel birim ve özel binalar, 5.5'teki ayrı öğretici görevler.
 
 ### 6.3 Başarı ölçütleri
 

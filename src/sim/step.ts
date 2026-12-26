@@ -8,7 +8,9 @@ import { updateFog } from './fog';
 import { spreadIdle } from './formation';
 import { besideRect, goTo } from './move';
 import { walkable } from './path';
+import { stepOperations } from './operations';
 import { stepRules } from './rules';
+import { stepTactics } from './tactics';
 import { buildingById, isResource, nearestNode, spawnNear } from './state';
 import { T_BUSH, T_CRYSTAL, T_GRASS, T_TREE, type Building, type Game, type ResourceKind, type Unit } from './types';
 
@@ -65,7 +67,7 @@ function stepBuild(s: Game, u: Unit, b: Building | undefined): void {
   const inc = DT / def.buildTime;
   b.progress = Math.min(1, b.progress + inc);
   b.hp = Math.min(b.maxHp, b.hp + b.maxHp * inc);
-  if (b.progress >= 1) s.mapVersion++;
+  if (b.progress >= 1) { s.mapVersion++; s.fx.push({ kind: 'built', id: b.id, owner: b.owner, type: b.type }); }
 }
 
 /** Walks to a point; if the tile itself is blocked, stops beside it. Returns true while still travelling. */
@@ -100,13 +102,19 @@ function stepExplore(s: Game, u: Unit, skip: number[]): void {
   if (goTo(s, u, `x${best}`, (x, y) => x === bx && y === by, bx, by, avoid) === 'blocked') skip.push(best);
 }
 
+/** A defender walks back to where it was posted once the fight is over. */
+function returnToPost(s: Game, u: Unit): void {
+  if ((u.x - u.postX) ** 2 + (u.y - u.postY) ** 2 < 0.8) return;
+  travel(s, u, u.postX, u.postY, 'post');
+}
+
 function stepUnit(s: Game, u: Unit): void {
   u.cooldown = Math.max(0, u.cooldown - DT);
   if (u.owner < 0) return stepBeast(s, u);
   const o = u.order;
   switch (o.kind) {
     case 'idle':
-      if (isFighter(u)) autoFight(s, u);
+      if (isFighter(u) && !autoFight(s, u) && u.stance === 'defend') returnToPost(s, u);
       return;
     case 'move':
       if (!travel(s, u, o.x, o.y, 'm')) setOrder(u, { kind: 'idle' });
@@ -170,9 +178,12 @@ export function step(s: Game): void {
   if (s.winner >= 0) return;
   s.tick++;
   s.time = s.tick * DT;
+  s.fx.length = 0;
   stepHelper(s);
   stepAI(s);
   for (const b of s.buildings.slice()) stepBuilding(s, b);
+  stepOperations(s);
+  stepTactics(s);
   // Everyone alive at the start of the tick acts; those brought down are removed afterwards, so
   // blows landed in the same tick are simultaneous and no seat strikes first.
   for (const u of s.units) { u.px = u.x; u.py = u.y; }

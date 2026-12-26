@@ -27,7 +27,7 @@ function show(text: string, make: () => { dispose(): void }): void {
       veil.textContent = 'Oyun açılamadı. Tarayıcın 3B çizimi (WebGL 2) desteklemiyor olabilir; güncel bir tarayıcıda yeniden dene.'; return;
     }
     // Exposed for debugging and automated checks.
-    (window as unknown as { __game: unknown }).__game = now;
+    if (import.meta.env.DEV) (window as unknown as { __game: unknown }).__game = now;
     setTimeout(() => { veil.classList.add('gone'); setTimeout(() => veil.remove(), 600); }, 80);
   }, 30));
 }

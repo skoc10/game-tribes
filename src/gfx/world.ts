@@ -24,7 +24,7 @@ export type Side = 'mine' | 'war' | 'pact' | 'ally' | 'neutral' | 'beast';
 /** Every kind of relation has its own ring shape and its own colour. */
 export const SIDE: Record<Side, { mark: number; hex: number; css: string }> = {
   mine: { mark: MARK.ring, hex: 0xfff2c4, css: '#fff2c4' }, war: { mark: MARK.spikes, hex: 0xff5a45, css: '#ff6f5c' }, pact: { mark: MARK.double, hex: 0x6fdc8c, css: '#7fe09a' },
-  ally: { mark: MARK.ring, hex: 0x5ce0c0, css: '#6fe6cb' }, neutral: { mark: MARK.dots, hex: 0xf3ead2, css: '#f3ead2' }, beast: { mark: MARK.spikes, hex: 0xc79be8, css: '#cfa8ea' },
+  ally: { mark: MARK.double, hex: 0x5ce0c0, css: '#6fe6cb' }, neutral: { mark: MARK.dots, hex: 0xf3ead2, css: '#f3ead2' }, beast: { mark: MARK.spikes, hex: 0xc79be8, css: '#cfa8ea' },
 };
 
 /** What the player is doing with the mouse and what they have picked: everything the picture needs beyond the game itself. */
@@ -187,13 +187,17 @@ export class World {
       this.birds.push({ mesh, seed: f * 31 + 5 }); this.stage.scene.add(mesh);
     }
   }
-  private fly(time: number): void {
+  /** They belong to the wide view: close to the ground they would sweep past the lens as grey shapes. */
+  private fly(time: number, near: number): void {
+    const size = 0.75 * (1 - smooth(0.15, 0.45, near));
+    for (const b of this.birds) b.mesh.visible = size > 0.05;
+    if (size <= 0.05) return;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), k = new THREE.Vector3();
     for (const b of this.birds) {
       for (let i = 0; i < 7; i++) {
         const t = time * 0.075 + b.seed, a = t + i * 0.035, r = 15 + b.seed % 9, cx = this.s.w / 2 + Math.sin(t * 0.31) * 12, cz = this.s.h / 2 + Math.cos(t * 0.23) * 12, side = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.55;
         v.set(cx + Math.cos(a) * (r + side), 7.5 + Math.sin(time * 0.7 + i) * 0.25, cz + Math.sin(a) * (r + side));
-        e.set(0, -a, 0.25); k.set(1, 1 + Math.sin(time * 9 + i * 1.7) * 2.4, 1);
+        e.set(0, -a, 0.25); k.set(size, size * (1 + Math.sin(time * 9 + i * 1.7) * 2.4), size);
         b.mesh.setMatrixAt(i, m.compose(v, q.setFromEuler(e), k));
       }
       b.mesh.instanceMatrix.needsUpdate = true;
@@ -269,7 +273,7 @@ export class World {
     const glow = new Map<number, number>();
     for (const [id, at] of this.flashes) { const k = 1 - (now - at) / 380; if (k <= 0) this.flashes.delete(id); else glow.set(id, k * 0.5); }
     this.crew.draw(now, inView, glow);
-    this.volley.update(now); this.fly(now / 1000);
+    this.volley.update(now); this.fly(now / 1000, near);
     this.ruin(now); this.underfoot(now); this.operations();
     this.marks.flush(); this.ribbons.flush();
     this.sparks.density = st.quality === 'low' ? 0.4 : 1;

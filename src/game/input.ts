@@ -148,6 +148,8 @@ export class Input {
     if (digit) {
       if (e.altKey) { if (Number(digit) < 6 && m.selUnits.length) { this.groups.set(digit, m.selUnits.slice()); m.shell.toast(`${m.selUnits.length} birlik ${digit}. gruba kaydedildi. Shift + ${digit} ile çağır.`, 'flag', 'good'); } e.preventDefault(); return; }
       if (e.shiftKey) { const ids = (this.groups.get(digit) ?? []).filter((id) => unitById(m.s, id)); if (ids.length) { if (ids.join() === m.selUnits.join()) m.focus(ids); m.select(ids); } return; }
+      // The panel may still show the previous selection if the last frame was slow.
+      m.shell.render();
       document.querySelectorAll<HTMLElement>('.bottom .card')[Number(digit) - 1]?.click();
       return;
     }

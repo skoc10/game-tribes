@@ -20,7 +20,7 @@ export class Minimap {
 
   constructor(private size: number, private s: Game, private me: number, private css: string[], jump: (x: number, y: number) => void, order: (x: number, y: number) => void) {
     const r = Math.min(2, window.devicePixelRatio);
-    this.canvas.width = this.canvas.height = Math.round(size * r); this.canvas.style.width = this.canvas.style.height = `${size}px`;
+    this.canvas.width = this.canvas.height = Math.round(size * r); this.canvas.style.width = this.canvas.style.height = '100%';
     this.g = this.canvas.getContext('2d')!; this.g.scale(r, r);
     this.k = size / s.w;
     this.land.width = this.land.height = this.fog.width = this.fog.height = s.w;

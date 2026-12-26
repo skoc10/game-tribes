@@ -10,7 +10,7 @@ import { T_BUSH, T_CRYSTAL, T_TREE, type Building, type Cost, type Form, type Ga
 import { faceShot, houseShot, unitShot } from '../gfx/portrait';
 import { HEX } from '../gfx/world';
 import { lostOf } from '../game/battles';
-import { BEATS, FORM, PEOPLE, PHASE, PURPOSE, STANCE, nameOf } from '../game/lore';
+import { ANSWER, BEATS, FORM, PEOPLE, PHASE, PURPOSE, STANCE, nameOf } from '../game/lore';
 import type { Match } from '../game/match';
 import { OP_NAME } from '../sim/operations';
 import { clock, esc, tip } from './dom';
@@ -167,7 +167,7 @@ export function battleHtml(m: Match): string {
   const b = list.sort((x, y) => y.mine.now + y.theirs.now - x.mine.now - x.theirs.now)[0], f = b.live, foe = b.foe >= 0 ? short(s, b.foe) : 'Yaratıklar', edge = f ? f.edge : b.mine.now ? 1 : 0;
   const word = !f ? (b.mine.now ? 'Alan senin' : 'Savunan asker yok') : f.verdict === 'strong' ? 'Üstünsün' : f.verdict === 'weak' ? 'Zorlanıyorsun' : 'Başa baş';
   return `<div class="fight ${f?.verdict ?? ''}"><div class="sides"><div>${emblem(s.players[m.me].race, CSS[m.me], 30)}<b>${b.mine.now}</b><small>${lostOf(b.mine) ? `−${lostOf(b.mine)}` : ''}</small></div><div class="mid"><span>${esc(b.place)}</span><i class="edge"><b style="width:${Math.round(edge * 100)}%;background:${CSS[m.me]}"></b><u style="background:${b.foe >= 0 ? CSS[b.foe] : '#8d6aa8'}"></u></i><strong>${word}</strong></div><div><small>${lostOf(b.theirs) ? `−${lostOf(b.theirs)}` : ''}</small><b>${b.theirs.now}</b>${b.foe >= 0 ? emblem(s.players[b.foe].race, CSS[b.foe], 30) : icon('torch', 28)}</div></div>
-    <p>${f?.reason ? `${icon('why', 14)} ${f.reason}` : esc(foe)}</p><div class="row"><button data-act="look:${b.id}">${icon('eye', 15)} Göster</button><button data-act="retreat:${b.id}" ${tip('Geri çekil', 'Bu savaştaki askerlerin üssüne döner. Bazen en iyi karar budur.')}>${icon('back', 15)} Geri çekil</button>${list.length > 1 ? `<small>+${list.length - 1} savaş daha</small>` : ''}</div></div>`;
+    <p>${f?.reason ? `${icon('why', 14)} ${f.reason}` : esc(foe)}</p>${b.foeForm === 'line' ? '' : `<p class="shape" ${tip(FORM[b.foeForm].name, FORM[b.foeForm].text)}>${icon(FORM[b.foeForm].icon, 18)} ${ANSWER[b.foeForm].seen}: ${ANSWER[b.foeForm].answer}.</p>`}<div class="row"><button data-act="look:${b.id}">${icon('eye', 15)} Göster</button><button data-act="retreat:${b.id}" ${tip('Geri çekil', 'Bu savaştaki askerlerin üssüne döner. Bazen en iyi karar budur.')}>${icon('back', 15)} Geri çekil</button>${list.length > 1 ? `<small>+${list.length - 1} savaş daha</small>` : ''}</div></div>`;
 }
 
 export function dockHtml(m: Match): string {

@@ -6,6 +6,8 @@ import { isExplored, isVisible } from '../sim/fog';
 import { inPeace } from '../sim/relations';
 import { idleVillagers, popCap, popUsed } from '../sim/state';
 import type { Game } from '../sim/types';
+import { shapeOf } from './foe';
+import { ANSWER } from './lore';
 
 export interface Goal { id: string; title: string; how: string; why: string; have: number; need: number; done: boolean; show: string }
 interface Step { id: string; title: string; how: string; why: string; need: number; count: (s: Game, me: number) => number; show: string }
@@ -60,6 +62,10 @@ export class Guide {
     if (popCap(s, me) > 0 && popCap(s, me) < CFG.popMax && popUsed(s, me) >= popCap(s, me) && !s.buildings.some((b) => b.owner === me && b.type === 'house' && b.progress < 1)) { const h = say('pop', 'pop', 'Nüfus sınırın doldu. Yeni gelenler nerede yaşayacak?', 150); if (h) return h; }
     const seen = new Map<string, number>();
     for (const u of s.units) if (u.owner >= 0 && u.owner !== me && isFighter(u) && u.type !== 'hero' && isVisible(s, me, u.x, u.y)) seen.set(clsOf(u), (seen.get(clsOf(u)) ?? 0) + 1);
+    for (const o of s.players) if (o.id !== me && s.war[me][o.id]) {
+      const form = shapeOf(s.units.filter((u) => u.owner === o.id && isFighter(u) && isVisible(s, me, u.x, u.y)));
+      if (form !== 'line') { const h = say(`form-${form}`, form === 'shield' ? 'shieldform' : form, form === 'wedge' && !s.units.some((u) => u.owner === me && clsOf(u) === 'archer') ? 'Rakip kama düzeninde. Sert vurur ama oklara dayanamaz. Orduna kimi katmak işe yarar?' : ANSWER[form].ask, 300); if (h) return h; }
+    }
     const top = [...seen].sort((a, b) => b[1] - a[1])[0];
     if (top && top[1] >= 4) { const h = say(`mass-${top[0]}`, 'eye', { archer: 'Rakibin okçu yığıyor. Okçulara karşı en iyi kim dayanır?', infantry: 'Karşında çok piyade var. Onlara uzaktan kim vurabilir?', cavalry: 'Rakip süvarileri hızlı geliyor. Süvariyi kim durdurur?' }[top[0]] ?? '', 420); if (h?.text) return h; }
     if (s.time > 200) for (const o of s.players) if (o.id !== me && o.alive && !pactOf(s, me, o.id) && pactAllowed(s, me, o.id).ok && aiAccepts(s, o.id, me).ok) { const h = say(`pact-${o.id}`, 'hand', `${o.name} şu an anlaşmaya sıcak bakıyor. Bir pakt sana ne kazandırır?`, 500); if (h) return h; }

@@ -211,7 +211,8 @@
       "ageUpAfter": 420,
       "buildEvery": 30,
       "quietAfterPeace": 240,
-      "helperVillagers": 14
+      "helperVillagers": 14,
+      "craft": { "drillEvery": 60, "ready": false, "ops": ["assault"], "muster": 0, "opEvery": 600, "lossLimit": 0 }
     },
     "kasif": {
       "name": "Kâşif",
@@ -225,7 +226,8 @@
       "ageUpAfter": 300,
       "buildEvery": 12,
       "quietAfterPeace": 120,
-      "helperVillagers": 14
+      "helperVillagers": 14,
+      "craft": { "drillEvery": 9, "ready": true, "ops": ["assault", "siege"], "muster": 0.4, "opEvery": 150, "lossLimit": 0.4 }
     },
     "komutan": {
       "name": "Komutan",
@@ -239,8 +241,24 @@
       "ageUpAfter": 0,
       "buildEvery": 0,
       "quietAfterPeace": 0,
-      "helperVillagers": 0
+      "helperVillagers": 0,
+      "craft": { "drillEvery": 3, "ready": true, "ops": ["assault", "siege", "pincer", "raid"], "muster": 0.7, "opEvery": 0, "lossLimit": 0.6 }
     }
+  },
+  "warcraft": {
+    "sight": 11,
+    "bandRadius": 8,
+    "looseMelee": 0.85,
+    "keepForm": 1.05,
+    "holdForm": 12,
+    "pincerArmy": 10,
+    "pincerFoes": 5,
+    "raidArmy": 9,
+    "raidRiders": 4,
+    "raidEvery": 240,
+    "raidLoss": 0.5,
+    "relicPace": 0.8,
+    "relicMargin": 30
   },
   "tactics": {
     "formNeighbours": 3,

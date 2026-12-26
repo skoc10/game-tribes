@@ -34,6 +34,8 @@ Her halk için bir kayıt: kişilik ve yerleşik yapay zekânın alışkanlıkla
 | `target` | Yayılmacının hedefi: `weakest` ya da `strongest` | weakest | — |
 | `pacts` | `never`: teklif etmez, kabul etmez. `always`: herkese teklif eder, kabul eder | kişiliğe göre | — |
 
+Yapay zekânın taktik becerisi (`tactics`) arenada stratejiye bağlı değildir: herkes Komutan'ın becerisiyle oynar. Ayrı ölçmek için `scripts/duel.ts`.
+
 Betik sınır dışı değerleri sınıra çeker, tanımadığı alanları atar.
 
 ## Dört dizi

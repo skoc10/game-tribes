@@ -4,8 +4,9 @@ import { isVisible } from '../sim/fog';
 import { forecast, type Forecast } from '../sim/forecast';
 import { unitById } from '../sim/state';
 import type { Form, Game, Unit } from '../sim/types';
+import { shapeOf } from './foe';
 
-const JOIN = 10, NEAR = 9, QUIET = 6;
+const JOIN = 10, NEAR = 9, QUIET = 6, SURE = 3;
 const ONE: Record<string, string> = { infantry: 'piyade', archer: 'okçu', cavalry: 'süvari', hero: 'kahraman', beast: 'yaratık', villager: 'köylü', scout: 'izci' };
 const MANY: Record<string, string> = { infantry: 'piyadeler', archer: 'okçular', cavalry: 'süvariler', hero: 'kahraman', beast: 'yaratıklar', villager: 'köylüler', scout: 'izciler' };
 const MINE: Record<string, string> = { infantry: 'Piyadelerin', archer: 'Okçuların', cavalry: 'Süvarilerin', hero: 'Kahramanın' };
@@ -19,15 +20,21 @@ export interface Side {
   lost: Map<string, number>; razed: string[];
   dealt: number; pairs: Map<string, { dmg: number; mult: number }>;
   peak: number; now: number; forms: Map<Form, number>;
+  /** Those who struck with the momentum of an operation. */
+  surged: Set<number>;
 }
 export type Outcome = 'won' | 'lost' | 'held' | 'even';
 export interface Reason { icon: string; good: boolean; text: string }
 export interface Battle {
   id: number; foe: number; x: number; y: number; start: number; last: number; end: number;
-  mine: Side; theirs: Side; live: Forecast | null; outcome: Outcome | null; reasons: Reason[]; question: string; place: string; seen: boolean; surge: boolean;
+  mine: Side; theirs: Side; live: Forecast | null; outcome: Outcome | null; reasons: Reason[]; question: string; place: string; seen: boolean;
+  /** The shape the enemy fights in right now, and since when it has looked like another one. */
+  foeForm: Form; turning: number;
+  /** Damage our archers did to soldiers in a wedge, who stand too close together to dodge. */
+  pierced: number;
 }
 
-const side = (): Side => ({ men: new Map(), lost: new Map(), razed: [], dealt: 0, pairs: new Map(), peak: 0, now: 0, forms: new Map() });
+const side = (): Side => ({ men: new Map(), lost: new Map(), razed: [], dealt: 0, pairs: new Map(), peak: 0, now: 0, forms: new Map(), surged: new Set() });
 const sum = (m: Map<string, number>): number => [...m.values()].reduce((a, b) => a + b, 0);
 export const lostOf = (x: Side): number => sum(x.lost);
 const worth = (cls: string): number => { const c = UNITS[cls]?.cost ?? {}; return (c.food ?? 0) + (c.wood ?? 0) + (c.crystal ?? 0) || 60; };
@@ -60,10 +67,12 @@ export class Battles {
           const k = `${f.cls}>${f.toCls}`, p = from.pairs.get(k) ?? { dmg: 0, mult: f.mult }; p.dmg += f.dmg; from.pairs.set(k, p);
         }
         const u = unitById(s, f.from);
-        if (u?.inForm && u.form !== 'line') from.forms.set(u.form, (from.forms.get(u.form) ?? 0) + f.dmg);
+        // A wedge shows in the blows it strikes, the other shapes in the blows they soften.
+        if (u?.inForm && u.form === 'wedge') from.forms.set('wedge', (from.forms.get('wedge') ?? 0) + f.dmg);
         const v = f.building ? undefined : unitById(s, f.to);
-        if (v?.inForm && v.form === 'shield') to.forms.set('shield', (to.forms.get('shield') ?? 0) + f.dmg);
-        if (f.owner === me && u && u.surgeUntil > s.time) b.surge = true;
+        if (v?.inForm && (v.form === 'shield' || (v.form === 'loose' && f.ranged))) to.forms.set(v.form, (to.forms.get(v.form) ?? 0) + f.dmg);
+        if (f.owner === me && f.ranged && v?.inForm && v.form === 'wedge') b.pierced += f.dmg;
+        if (u && u.surgeUntil > s.time) from.surged.add(u.id);
       } else if (f.kind === 'death') {
         for (const b of this.list) if (!b.outcome) for (const x of [b.mine, b.theirs]) if (x.men.has(f.id)) { const c = x.men.get(f.id)!; x.lost.set(c, (x.lost.get(c) ?? 0) + 1); }
       } else if (f.kind === 'razed') {
@@ -82,7 +91,7 @@ export class Battles {
   private at(foe: number, x: number, y: number): Battle | undefined { return this.list.find((b) => !b.outcome && b.foe === foe && Math.hypot(b.x - x, b.y - y) < JOIN); }
 
   private open(foe: number, x: number, y: number): Battle {
-    const s = this.s, b: Battle = { id: this.next++, foe, x, y, start: s.time, last: s.time, end: 0, mine: side(), theirs: side(), live: null, outcome: null, reasons: [], question: '', place: this.place(x, y), seen: false, surge: false };
+    const s = this.s, b: Battle = { id: this.next++, foe, x, y, start: s.time, last: s.time, end: 0, mine: side(), theirs: side(), live: null, outcome: null, reasons: [], question: '', place: this.place(x, y), seen: false, foeForm: 'line', turning: -1, pierced: 0 };
     this.list.push(b); this.count(b); this.onStart(b);
     return b;
   }
@@ -109,6 +118,11 @@ export class Battles {
       for (const u of list) if (u.target || u.order.kind === 'attack' || b.foe < 0) x.men.set(u.id, clsOf(u));
       x.peak = Math.max(x.peak, list.length);
     }
+    // In the press of a fight ranks open and close all the time: only a shape that lasts is worth telling.
+    const shape = b.foe >= 0 ? shapeOf(them) : 'line';
+    if (shape === b.foeForm) b.turning = -1;
+    else if (b.turning < 0 && b.start < this.s.time) b.turning = this.s.time;
+    if (shape !== b.foeForm && (b.start === this.s.time || this.s.time - b.turning >= SURE)) { b.foeForm = shape; b.turning = -1; }
     b.live = us.length && them.length ? forecast(this.s, us, them) : null;
   }
 
@@ -143,7 +157,13 @@ export class Battles {
     if (t >= m * 1.3 && m > 0) add(Math.min(1.1, t / m - 0.8), 'pop', false, `Sayıca azdın: ${m} askere karşı ${t}.`);
     const FORM_TEXT: Record<string, string> = { wedge: `Kama düzenin vuruşlarını güçlendirdi (+%${Math.round((CFG.tactics.forms.wedge.dealt - 1) * 100)}).`, shield: 'Kalkan duvarın aldığın hasarı azalttı.', loose: 'Dağınık düzen okların etkisini düşürdü.', line: '' };
     for (const [f, d] of b.mine.forms) add(d > 20 ? 0.55 : 0, f === 'shield' ? 'shieldform' : f, true, FORM_TEXT[f]);
-    if (b.surge) add(0.75, 'pincer', true, `Harekât düzenli vurdu: ilk saniyelerde hasarın %${Math.round((CFG.tactics.surge - 1) * 100)} arttı.`);
+    const FOE_TEXT: Record<string, string> = { wedge: `Rakip kama düzeniyle daha sert vurdu (+%${Math.round((CFG.tactics.forms.wedge.dealt - 1) * 100)}).`, shield: 'Rakibin kalkan duvarı vuruşlarını hafifletti; en çok da okları.', loose: 'Rakip dağılıp oklarının etkisini düşürdü.', line: '' };
+    for (const [f, d] of b.theirs.forms) add(d > 20 ? 0.5 : 0, f === 'shield' ? 'shieldform' : f, false, FOE_TEXT[f]);
+    if (b.mine.dealt > 0) add(b.pierced > 20 ? 0.4 + b.pierced / b.mine.dealt : 0, 'bow', true, `Okçuların rakibin kama düzenini cezalandırdı: oradaki her ok %${Math.round((CFG.tactics.forms.wedge.takenRanged - 1) * 100)} daha etkiliydi.`);
+    // One rider with momentum is not an army striking as one: it takes at least half of those who fought.
+    const together = (x: Side) => x.surged.size * 2 >= x.men.size;
+    if (b.theirs.surged.size >= 5 && together(b.theirs)) add(0.6, 'assault', false, 'Rakip ordusunu toplayıp hep birlikte vurdu; ilk saniyeler bu yüzden ağır geçti.');
+    if (b.mine.surged.size >= 3 && together(b.mine)) add(0.75, 'pincer', true, `Harekât düzenli vurdu: ilk saniyelerde hasarın %${Math.round((CFG.tactics.surge - 1) * 100)} arttı.`);
     const hero = [...b.mine.men.values()].includes('hero');
     if (hero) add(b.mine.lost.has('hero') ? 0.5 : 0.35, 'crown', !b.mine.lost.has('hero'), b.mine.lost.has('hero') ? 'Kahramanın düştü; bir süre onsuz kalacaksın.' : 'Kahramanın da savaştı.');
     if (b.mine.razed.length) add(0.9, 'torch', false, `Yıkılan binan: ${b.mine.razed.map((r) => BUILDINGS[r].name).join(', ')}.`);
@@ -151,7 +171,9 @@ export class Battles {
     out.sort((p, q) => (q.good === good ? 1 : 0) * 2 + q.weight - ((p.good === good ? 1 : 0) * 2 + p.weight));
     b.reasons = out.slice(0, 3).map(({ icon, good: g, text }) => ({ icon, good: g, text }));
     const top = b.outcome === 'lost' ? their?.[0].split('>')[0] : undefined;
-    b.question = top && COUNTER[top] ? `Rakibin ${MANY[top]} seni zorladı. Onlara karşı en iyi kim dayanır?`
+    const shape = b.outcome === 'lost' && (b.theirs.forms.get('wedge') ?? 0) > b.theirs.dealt * 0.4;
+    b.question = shape && ![...b.mine.men.values()].includes('archer') ? 'Rakip kama düzenindeydi ve hiç okçun yoktu. Bir dahaki sefere yanına kimi alırsın?'
+      : top && COUNTER[top] ? `Rakibin ${MANY[top]} seni zorladı. Onlara karşı en iyi kim dayanır?`
       : b.outcome === 'lost' && t > m ? 'Takviye bekleseydin ne değişirdi?'
       : b.outcome === 'lost' ? 'Bu savaştan ne zaman çekilmek iyi olurdu?'
       : b.outcome === 'even' ? 'Bir sonraki karşılaşmada neyi farklı yaparsın?'

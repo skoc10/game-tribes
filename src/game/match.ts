@@ -22,7 +22,8 @@ import { Battles, OUTCOME, lostOf, tally } from './battles';
 import { Chronicle } from './chronicle';
 import { Guide, type Hint } from './guide';
 import { Input } from './input';
-import { PEOPLE, nameOf } from './lore';
+import { shapeOf, twoSided } from './foe';
+import { ANSWER, PEOPLE, nameOf } from './lore';
 import type { Sound } from './sound';
 
 export interface Plan { kind: OpKind; units: number[]; target: Point | null; loss: number; view: { forecast: Forecast | null; foes: number; dark: boolean } | null }
@@ -471,7 +472,8 @@ export class Match {
       // A lone patrol is not news; in peace, when nothing can happen, only a real army is.
       if (near.length < (inPeace(s) ? 4 : 2)) continue;
       const at = { x: near[0].x, y: near[0].y }, side = this.world.side(o.id), who = o.name.replace(/ \(.*/, '');
-      if (side === 'war') { if (this.announce(`${who} ordusu üssüne geliyor. Savaştasınız!`, 'red', 'swords', at, `war${o.id}`, 40)) this.sound.play('alarm'); }
+      const form = shapeOf(near);
+      if (side === 'war') { if (this.announce(`${who} ${near.length} askerle${twoSided(near, base) ? ' iki yandan' : ''} üssüne geliyor. ${form === 'line' ? 'Savaştasınız!' : `${ANSWER[form].seen}: ${ANSWER[form].answer}.`}`, 'red', 'swords', at, `war${o.id}`, 40)) this.sound.play('alarm'); }
       else if (side === 'ally') this.announce(`Müttefikin ${who} üssünde. Senin tarafındalar.`, 'green', 'shield', at, `ally${o.id}`, 120);
       else if (side === 'pact') this.announce(`${who} askerleri yakından geçiyor. Aranızda pakt var; saldıramazlar.`, 'green', 'scroll', at, `pact${o.id}`, 90);
       else if (inPeace(s)) this.announce(`${who} askerleri yakında. Barış sürüyor; kimse saldıramaz.`, 'grey', 'dove', at, `calm${o.id}`, 240);

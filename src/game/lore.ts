@@ -26,6 +26,13 @@ export const FORM: Record<Form, { name: string; icon: string; text: string; use:
   shield: { name: 'Kalkan duvarı', icon: 'shieldform', text: `Oklardan aldığı hasar ${pc(F.shield.takenRanged)}, yakın dövüşten ${pc(F.shield.takenMelee)}; verdiği hasar ${pc(F.shield.dealt)}, hız ${pc(F.shield.speed)}. Yalnızca piyade ve kahraman kurar.`, use: 'Piyaden okçulara karşıyken.' },
   loose: { name: 'Dağınık', icon: 'loose', text: `Oklardan aldığı hasar ${pc(F.loose.takenRanged)}; yakın dövüşten aldığı hasar ${pc(F.loose.takenMelee)}.`, use: 'Karşında çok okçu varken; süvari ve piyadeye karşı değil.' },
 };
+/** What an enemy formation means, as plain facts: what to do about it is for the player to decide. */
+export const ANSWER: Record<Form, { seen: string; answer: string; ask: string }> = {
+  line: { seen: '', answer: '', ask: '' },
+  wedge: { seen: 'Kama düzenindeler', answer: 'sert vururlar, oklara zayıflar', ask: 'Rakip kama düzeninde. Sert vurur ama oklara dayanamaz. Okçuların nerede durmalı?' },
+  shield: { seen: 'Kalkan duvarı kurmuşlar', answer: 'oklara dayanırlar, zayıf vururlar', ask: 'Rakip kalkan duvarı kurmuş. Oklar az işliyor. Onlara başka nasıl yaklaşırsın?' },
+  loose: { seen: 'Dağınık düzendeler', answer: 'oklardan korunurlar, yakın dövüşte zayıflar', ask: 'Rakip oklardan korunmak için dağılmış. Yakın dövüşte zayıflar. Kimi gönderirsin?' },
+};
 export const OP: Record<OpKind, { icon: string; text: string; use: string }> = {
   assault: { icon: 'assault', text: 'Toplanır, hep birlikte yürür ve aynı anda vurur.', use: 'Sayıca üstünken.' },
   pincer: { icon: 'pincer', text: 'Ordu ikiye ayrılır, iki yandan aynı anda vurur.', use: 'Rakip bir yere yığılmışken.' },

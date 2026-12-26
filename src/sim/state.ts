@@ -185,7 +185,7 @@ export function createGame(opts: GameOptions): Game {
   // Seeded variation so that no two matches play out identically.
   s.ai = s.players.map(() => ({
     nextThink: rand(s) * CFG.ai.thinkSeconds, nextStrategy: rand(s) * CFG.ai.strategySeconds,
-    enemy: -1, goal: 'none', lastVillager: -999, lastBuild: -999, lastAid: -999, nerve: 0.8 + rand(s) * 0.4, lastOffer: s.players.map(() => -999), blocker: -1,
+    enemy: -1, goal: 'none', lastVillager: -999, lastBuild: -999, lastAid: -999, nerve: 0.8 + rand(s) * 0.4, lastOffer: s.players.map(() => -999), blocker: -1, nextDrill: 0, nextOp: 0, nextRaid: 0,
   }));
   updateFog(s);
   return s;

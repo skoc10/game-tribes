@@ -213,6 +213,8 @@ export interface AIState {
   lastVillager: number; lastBuild: number; lastAid: number; lastOffer: number[];
   /** Player seen blocking the relic at the previous strategy tick, -1 if none. */
   blocker: number;
+  /** When it next looks at its formations, and when it may next start an operation or send raiders. */
+  nextDrill: number; nextOp: number; nextRaid: number;
 }
 
 export interface Relic {
@@ -258,6 +260,23 @@ export interface Policy {
   target?: 'weakest' | 'strongest';
   /** 'never' refuses and offers no pacts, 'always' offers them to everyone and accepts any it is allowed to. */
   pacts?: 'default' | 'never' | 'always';
+  /** Changes to the level's tactical skill, or false to fight in the plain line and without operations. */
+  tactics?: Partial<Craft> | false;
+}
+/** Tactical skill of a computer-led people. */
+export interface Craft {
+  /** Seconds between looks at which formation suits the enemy in sight; 0 = never. */
+  drillEvery: number;
+  /** Whether it takes up a formation before any enemy is in sight. */
+  ready: boolean;
+  /** Operations it knows. */
+  ops: OpKind[];
+  /** Share of the army it waits for before an operation sets out: the impatient go with a handful. */
+  muster: number;
+  /** Seconds between operations; in between it simply marches. */
+  opEvery: number;
+  /** Share of losses at which its operations turn back. */
+  lossLimit: number;
 }
 export interface PlayerSetup { race: RaceId; isAI: boolean; name?: string; personality?: Personality; policy?: Policy }
 export type Difficulty = 'cirak' | 'kasif' | 'komutan';

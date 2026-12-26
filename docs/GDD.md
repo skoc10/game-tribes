@@ -308,7 +308,17 @@ Masa, hedefte *görülen* rakiplere karşı bir tahmin ve nedenini gösterir (ü
 
 **Savaş raporları.** Biten her savaş için sonucu, kayıpları ve en etkili en çok üç nedeni (üçgen, sayı, düzen, harekât, kahraman) yazan kısa bir rapor ve tek bir soru gösterilir.
 
-**Not.** Yapay zekâ düzen ve harekât kullanmaz; birlikleri *Saldır* duruşunda ve *Saf* düzenindedir. Bu yüzden yapay zekâ maçlarıyla ölçülen denge değişmemiştir, ama oyuncu yeni bir üstünlük kazanır. Zorluk ayarının buna göre gözden geçirilmesi gerekir.
+**Komşuların taktikleri.** Yapay zekâ oyuncuyla aynı komutları verir, düzenini ve harekâtın türünü yalnızca gördüğü rakibe göre seçer ve savaşta olmadığı bir halka harekât yapmaz. (Kime saldıracağını seçerken üslerin yerini ve orduların gücünü keşfetmeden bilmesi eski bir eksiktir; [rapor](denge-raporu.md), açık iş 6.) Birlikte duran her birlik karşısındakine bakıp kendine en çok yarayan düzeni seçer: yakın dövüşe karşı *Kama*, okçulara karşı *Kalkan duvarı* ya da *Dağınık*. Kolay seviyeler daha seyrek bakar ve daha az şey bilir; bu, "yapay zekâ hataları" satırının (5.2) uygulanmış halidir.
+
+| | Çırak | Kâşif | Komutan |
+|---|---|---|---|
+| Düzenini gözden geçirme | 60 sn'de bir, ancak düşman görünce | 9 sn'de bir | 3 sn'de bir |
+| Bildiği harekâtlar | Meydan Hücumu | + Kuşatma | + Kıskaç, Akın |
+| İki harekât arası | 10 dk | 2,5 dk | — |
+| Yola çıkmadan topladığı ordu | ilk 4 asker | %40 | %70 |
+| Geri döndüğü kayıp | dönmez | %40 | %60 |
+
+Oyuncu rakibin taktiğini görür: üssüne yaklaşan ordunun uyarısı kaç asker olduğunu, iki yandan gelip gelmediğini ve düzenini yazar; savaş paneli düzenin ne anlama geldiğini söyler; rapor, rakibin düzeninin ve toplu vuruşunun payını sayar; danışman bununla ilgili soru sorar. Hiçbiri sisin arkasındaki askeri ya da planı ele vermez.
 
 ### 4.2 Savaş sisi
 

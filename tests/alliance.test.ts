@@ -48,6 +48,9 @@ describe('Askeri İttifak', () => {
     const marching = mine.filter((u) => u.order.kind === 'attackMove' && Math.hypot(u.order.x - tc.tx, u.order.y - tc.ty) < 12);
     expect(marching.length).toBeGreaterThanOrEqual(3);
     expect(marching.length).toBeLessThanOrEqual(Math.ceil(9 * D.aidShare));
+    // Looking again must not send another share: half the army stays at home.
+    run(s, 8);
+    expect(mine.filter((u) => Math.hypot(u.x - s.bases[1].x, u.y - s.bases[1].y) > 12).length).toBeLessThanOrEqual(Math.ceil(9 * D.aidShare));
     expect(s.events.some((e) => e.player === 0 && e.kind === 'ally' && e.text.includes('asker gönderiyor'))).toBe(true);
   });
 
